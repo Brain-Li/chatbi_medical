@@ -24,14 +24,18 @@ export default function Root() {
     setConversationArchived,
     setActiveConversationForWorkspace,
   } = useWorkspace();
-  const isHome = location.pathname === '/home';
+  const isEmbeddedAssistant = location.pathname === '/assistant/embed';
+  const [embeddedAssistantExpanded, setEmbeddedAssistantExpanded] = useState(false);
+  const [embeddedAssistantToolbarTarget, setEmbeddedAssistantToolbarTarget] = useState<HTMLDivElement | null>(null);
+  const isHome = location.pathname === '/home' || isEmbeddedAssistant;
   const isLogin = location.pathname === '/';
   const isReportWorkspace = location.pathname === '/report';
   const isAutomationsPage = location.pathname === '/automations';
   const isWorkspacePage = location.pathname === '/ask' || location.pathname === '/report';
   const isConversationPage = isHome || isWorkspacePage || isAutomationsPage;
+  const isEmbeddedAssistantFullscreen = isEmbeddedAssistant && embeddedAssistantExpanded;
   const [sidebarOpen, setSidebarOpen] = useState(() =>
-    location.pathname === '/ask' || location.pathname === '/automations' || (location.pathname === '/home' && Boolean(location.state?.conversationId)),
+    location.pathname === '/ask' || location.pathname === '/automations' || isEmbeddedAssistant || (location.pathname === '/home' && Boolean(location.state?.conversationId)),
   );
   const [historyFilterRequest, setHistoryFilterRequest] = useState<{ sequence: number; filter: HistoryFilter } | null>(null);
   const historyConversations = [
@@ -44,9 +48,12 @@ export default function Root() {
     && !conversation.isArchived
     && !conversation.messages.some((message) => message.role === 'user'),
   ) : undefined;
-  const selectedConversationId = isHome ? homeConversation?.id ?? null : isReportWorkspace
-    ? activeConversationIds.report
-    : activeConversationIds.ask;
+  const embeddedRouteState = location.state as { conversationId?: string; autoSubmit?: { conversationId?: string } } | null;
+  const selectedConversationId = isEmbeddedAssistant
+    ? embeddedRouteState?.conversationId ?? embeddedRouteState?.autoSubmit?.conversationId ?? null
+    : isHome ? homeConversation?.id ?? null : isReportWorkspace
+      ? activeConversationIds.report
+      : activeConversationIds.ask;
   const sidebarRuntimeRef = useRef({
     activeConversationIds,
     createConversation,
@@ -75,7 +82,7 @@ export default function Root() {
       const runtime = sidebarRuntimeRef.current;
       const emptyConversations = runtime.historyConversations.filter((conversation) =>
         getConversationWorkspaceName(conversation) === workspaceName
-        && conversation.title === '新会话'
+        && (conversation.title === '新对话' || conversation.title === '新会话')
         && !conversation.isArchived
         && !conversation.agentId
         && conversation.messages.length === 0,
@@ -85,14 +92,26 @@ export default function Root() {
       setHistoryFilterRequest((current) => ({ sequence: (current?.sequence ?? 0) + 1, filter: 'all' }));
       setSidebarOpen(true);
       if (existing) {
-        if (existing.id === runtime.homeConversationId) return;
+        if (existing.id === runtime.homeConversationId && runtime.locationPathname !== '/assistant/embed') return;
         runtime.setActiveConversationForWorkspace(existing.workspaceType, existing.id);
       }
-      const conversation = existing ?? runtime.createConversation('ask', '新会话', undefined, workspaceName);
+      const conversation = existing ?? runtime.createConversation('ask', '新对话', undefined, workspaceName);
+      if (runtime.locationPathname === '/assistant/embed') {
+        navigate('/assistant/embed', { state: { conversationId: conversation.id } });
+        return;
+      }
       navigate('/home', { state: { conversationId: conversation.id, resetHomeComposer: true } });
       return;
     }
-    const currentPathname = sidebarRuntimeRef.current.locationPathname;
+    const runtime = sidebarRuntimeRef.current;
+    if (runtime.locationPathname === '/assistant/embed') {
+      const conversation = runtime.createConversation('ask', '新对话');
+      runtime.setActiveConversationForWorkspace('ask', conversation.id);
+      setSidebarOpen(true);
+      navigate('/assistant/embed', { state: { conversationId: conversation.id } });
+      return;
+    }
+    const currentPathname = runtime.locationPathname;
     const workspaceType = currentPathname === '/report' ? 'report' : 'ask';
 
     navigate('/home', {
@@ -110,6 +129,10 @@ export default function Root() {
 
     runtime.setActiveWorkspaceName(getConversationWorkspaceName(conversation));
     runtime.setActiveConversationForWorkspace(targetMode, conversationId);
+    if (runtime.locationPathname === '/assistant/embed') {
+      navigate('/assistant/embed', { state: { conversationId } });
+      return;
+    }
     if (!conversation.isArchived && !conversation.agentId && !conversation.messages.some((message) => message.role === 'user')) {
       navigate('/home', { state: { conversationId, resetHomeComposer: true } });
       return;
@@ -183,33 +206,41 @@ export default function Root() {
       <div className="fixed inset-0 z-0 overflow-hidden bg-white">
         <AppShellBackground />
       </div>
-      <div className="fixed inset-x-0 top-0 z-50">
-        <AppHeader />
-      </div>
-      <div className="fixed inset-0 z-10 flex min-h-0 pt-[54px]">
-        <PrimaryIconNav />
-        {isConversationPage && sidebarOpen ? (
-          <ConversationHistorySidebar
-            conversations={historyConversations}
-            selectedConversationId={selectedConversationId}
-            newConversationLabel="新会话"
-            onNewConversation={handleNewConversation}
-            onSelectConversation={handleSelectConversation}
-            onRenameConversation={handleRenameConversation}
-            onArchiveConversation={handleArchiveConversation}
-            filterRequest={historyFilterRequest}
-            onCollapse={handleCollapseSidebar}
-          />
-        ) : null}
-        <main className={`min-h-0 min-w-0 flex-1 overflow-hidden rounded-tl-[20px] rounded-tr-[20px] ${isWorkspacePage ? 'bg-transparent pb-0' : 'bg-white pb-[34px]'}`}>
-          <LicenseBoundary><Outlet
-            context={{
-              sidebarOpen,
-              openSidebar: () => setSidebarOpen(true),
-              onNewConversation: handleNewConversation,
-            }}
-          /></LicenseBoundary>
-        </main>
+      {!isEmbeddedAssistantFullscreen && (
+        <div className="fixed inset-x-0 top-0 z-50">
+          <AppHeader />
+        </div>
+      )}
+      <div className={`fixed inset-0 z-10 flex min-h-0 ${isEmbeddedAssistantFullscreen ? 'flex-col' : 'pt-[54px]'}`}>
+        {isEmbeddedAssistantFullscreen && <div ref={setEmbeddedAssistantToolbarTarget} className="h-14 shrink-0" />}
+        <div className="flex min-h-0 min-w-0 flex-1">
+          {!isEmbeddedAssistantFullscreen && <PrimaryIconNav />}
+          {isConversationPage && sidebarOpen ? (
+            <ConversationHistorySidebar
+              conversations={historyConversations}
+              selectedConversationId={selectedConversationId}
+              newConversationLabel="新对话"
+              onNewConversation={handleNewConversation}
+              onSelectConversation={handleSelectConversation}
+              onRenameConversation={handleRenameConversation}
+              onArchiveConversation={handleArchiveConversation}
+              filterRequest={historyFilterRequest}
+              onCollapse={handleCollapseSidebar}
+              fullScreen={isEmbeddedAssistantFullscreen}
+            />
+          ) : null}
+          <main className={`relative min-h-0 min-w-0 flex-1 overflow-hidden ${isEmbeddedAssistantFullscreen ? 'bg-white' : `rounded-tl-[20px] rounded-tr-[20px] ${isWorkspacePage ? 'bg-transparent pb-0' : 'bg-white pb-[34px]'}`} `}>
+            <LicenseBoundary><Outlet
+              context={{
+                sidebarOpen,
+                openSidebar: () => setSidebarOpen(true),
+                setEmbeddedAssistantExpanded,
+                embeddedAssistantToolbarTarget,
+                onNewConversation: handleNewConversation,
+              }}
+            /></LicenseBoundary>
+          </main>
+        </div>
       </div>
     </>
   );

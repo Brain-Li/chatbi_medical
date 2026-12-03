@@ -68,6 +68,7 @@ function ProcessRecord({ step, message }: { step: AnalysisProcessStep; message: 
     </li>
   );
 }
+
 export function CompactAnalysisProcess({ message }: { message: Message }) {
   const status = getProcessDisplayStatus(message);
   const running = status === 'running';

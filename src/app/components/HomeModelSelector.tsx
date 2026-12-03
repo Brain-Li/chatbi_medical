@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSessionDraft } from '../license/hooks';
 import { llmConnections } from '../mockData';
 import {
@@ -11,10 +11,9 @@ import { useIsMobile } from './ui/use-mobile';
 
 const reasoningLevels = ['Low', 'Medium', 'High'] as const;
 
-export function HomeModelSelector() {
+export function HomeModelSelector({ compact = false }: { compact?: boolean }) {
   const [selectedModelId, setSelectedModelId] = useSessionDraft('home.modelId', String(llmConnections[0].id));
   const [reasoningLevel, setReasoningLevel] = useSessionDraft('home.reasoningLevel', 'High');
-  const [teamEnabled, setTeamEnabled] = useSessionDraft('home.teamEnabled', false);
   const [panel, setPanel] = useState<'model' | 'reasoning' | null>(null);
   const isMobile = useIsMobile();
   const selectedModel = llmConnections.find((model) => String(model.id) === selectedModelId) ?? llmConnections[0];
@@ -46,10 +45,10 @@ export function HomeModelSelector() {
           type="button"
           aria-label={`模型选项，当前为 ${selectedModel.modelName}，推理等级 ${reasoningLevel}`}
           title={`${selectedModel.modelName} ${reasoningLevel}`}
-          className="group inline-flex h-8 min-w-0 max-w-[160px] items-center gap-1.5 rounded-lg px-2 text-[13px] text-[#6b7280] transition-colors hover:bg-[#f2f3f5] data-[state=open]:bg-[#f2f3f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/25 sm:max-w-[240px] sm:text-sm"
+          className={`group inline-flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 text-[13px] text-[#6b7280] transition-colors hover:bg-[#f2f3f5] data-[state=open]:bg-[#f2f3f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/25 sm:text-sm ${compact ? 'shrink-0' : 'max-w-[160px] sm:max-w-[240px]'}`}
         >
-          <span className="truncate">{selectedModel.modelName}</span>
-          <span className="shrink-0 text-[#9ca3af]">{reasoningLevel}</span>
+          <span className={compact ? 'shrink-0' : 'truncate'}>{compact ? '模型' : selectedModel.modelName}</span>
+          {!compact && <span className="shrink-0 text-[#9ca3af]">{reasoningLevel}</span>}
           <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#9ca3af] transition-transform group-data-[state=open]:rotate-180" strokeWidth={1.8} />
         </button>
       </DropdownMenuTrigger>
@@ -92,20 +91,6 @@ export function HomeModelSelector() {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         </>}
-        <DropdownMenuItem
-          role="menuitemcheckbox"
-          aria-checked={teamEnabled}
-          onSelect={(event) => { event.preventDefault(); setTeamEnabled(!teamEnabled); }}
-          className={rowClassName}
-        >
-          <span>启用智能体团队协作</span>
-          <span title="允许多个智能体协作处理任务" aria-label="允许多个智能体协作处理任务">
-            <Info aria-hidden="true" className="size-3.5 text-[#a8adb5]" strokeWidth={1.7} />
-          </span>
-          <span aria-hidden="true" className={`ml-auto inline-flex h-[22px] w-10 shrink-0 items-center rounded-full p-[3px] transition-colors ${teamEnabled ? 'bg-[#165dff]' : 'bg-[#dcdee1]'}`}>
-            <span className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${teamEnabled ? 'translate-x-[18px]' : 'translate-x-0'}`} />
-          </span>
-        </DropdownMenuItem>
         </>}
       </DropdownMenuContent>
     </DropdownMenu>

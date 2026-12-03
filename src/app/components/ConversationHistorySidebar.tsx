@@ -8,7 +8,6 @@ import {
   Archive,
   ArchiveRestore,
   Ellipsis,
-  FilePlus2,
   FolderClosed,
   FolderOpen,
   MessageCirclePlus,
@@ -36,8 +35,7 @@ import {
   persistHistoryVisibleCount,
   readHistoryVisibleCount,
 } from '../utils/conversationHistoryStorage';
-import { ensureWorkspaceCreatedAt, readWorkspaceNames, saveWorkspaceNames, subscribeWorkspaceNames } from '../utils/workspaceStorage';
-import { readWorkspaceFolders, WORKSPACE_FOLDERS_CHANGED } from '../utils/workspaceFolderStorage';
+import { ensureWorkspaceCreatedAt, getWorkspaceDisplayName, readWorkspaceNames, saveWorkspaceNames, subscribeWorkspaceNames } from '../utils/workspaceStorage';
 import { formatHistoryRelativeTime, formatHistoryTimestamp, getHistoryConversationStatus } from '../utils/historyTooltip';
 import { HistoryDetailTooltipContent } from './HistoryDetailTooltipContent';
 import { getWorkspaceDeletionTarget, getWorkspaceNames } from '../utils/workspaceManagement';
@@ -53,7 +51,6 @@ import {
   sortHistoryConversations,
 } from '../utils/historyViewOptions';
 import { WorkspaceCreateDialog } from './WorkspaceCreateDialog';
-import { canShowWorkspaceFolder, showWorkspaceFolder } from './useWorkspaceFolderPicker';
 import {
   Dialog,
   DialogContent,
@@ -69,7 +66,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
-import { Tooltip, TooltipTrigger } from './ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 type ConversationHistorySidebarProps = {
   conversations: Conversation[];
@@ -81,6 +78,8 @@ type ConversationHistorySidebarProps = {
   onArchiveConversation: (conversationId: string, isArchived: boolean) => void;
   onCollapse?: () => void;
   filterRequest?: { sequence: number; filter: HistoryFilter } | null;
+  fullScreen?: boolean;
+  embedded?: boolean;
 };
 
 let preservedHistoryScrollTop = 0;
@@ -105,6 +104,8 @@ function ConversationHistorySidebarComponent({
   onArchiveConversation,
   onCollapse,
   filterRequest,
+  fullScreen = false,
+  embedded = false,
 }: ConversationHistorySidebarProps) {
   const [pendingRenameConversation, setPendingRenameConversation] =
     useState<Conversation | null>(null);
@@ -117,7 +118,6 @@ function ConversationHistorySidebarComponent({
   const [dropTarget, setDropTarget] = useState<(HistoryDragItem & { placement: DropPlacement }) | null>(null);
   const [sortAnnouncement, setSortAnnouncement] = useState('');
   const dragSourceRef = useRef<HistoryDragItem | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [openConversationMenuId, setOpenConversationMenuId] = useState<string | null>(null);
   const [openWorkspaceMenu, setOpenWorkspaceMenu] = useState<string | null>(null);
@@ -126,7 +126,6 @@ function ConversationHistorySidebarComponent({
   const [workspaceDeleteDialogOpen, setWorkspaceDeleteDialogOpen] = useState(false);
   const [workspaceDeleteError, setWorkspaceDeleteError] = useState('');
   const [workspaceNames, setWorkspaceNames] = useState(readWorkspaceNames);
-  const [workspaceFolders, setWorkspaceFolders] = useState(() => new Map<string, FileSystemDirectoryHandle>());
   const [workspaceCreatedAt, setWorkspaceCreatedAt] = useState(() => ensureWorkspaceCreatedAt(workspaceNames));
   const [tooltipNow, setTooltipNow] = useState(Date.now);
   useEffect(() => {
@@ -149,14 +148,14 @@ function ConversationHistorySidebarComponent({
     visible: false,
   });
   const scrollTimerRef = useRef<number | null>(null);
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedConversationRef = useRef<HTMLDivElement>(null);
-  const closeSearch = () => {
-    setSearchOpen(false);
+  const embeddedDialogContainerRef = useRef<HTMLElementTagNameMap['aside']>(null);
+  const clearSearch = () => {
     setHistoryQuery('');
     setVisibleConversationCount(HISTORY_BATCH_SIZE);
-    requestAnimationFrame(() => searchButtonRef.current?.focus());
+    requestAnimationFrame(() => searchInputRef.current?.focus());
   };
   const orderedConversations = useMemo(
     () => sortHistoryConversations(conversations, viewOptions.sort, manualOrder),
@@ -184,7 +183,6 @@ function ConversationHistorySidebarComponent({
     if (!filterRequest) return;
     setViewOptions((current) => ({ ...current, filter: filterRequest.filter }));
     setHistoryQuery('');
-    setSearchOpen(false);
     setFilterOpen(false);
     setVisibleConversationCount(HISTORY_BATCH_SIZE);
   }, [filterRequest]);
@@ -229,24 +227,6 @@ function ConversationHistorySidebarComponent({
   }, []);
 
   useEffect(() => subscribeWorkspaceNames(setWorkspaceNames), []);
-  useEffect(() => {
-    if (!canShowWorkspaceFolder()) return;
-    let active = true;
-    const refreshFolders = () => {
-      void readWorkspaceFolders().then((folders) => {
-        if (active) setWorkspaceFolders(folders);
-      }).catch(() => {});
-    };
-    refreshFolders();
-    window.addEventListener(WORKSPACE_FOLDERS_CHANGED, refreshFolders);
-    window.addEventListener('focus', refreshFolders);
-    return () => {
-      active = false;
-      window.removeEventListener(WORKSPACE_FOLDERS_CHANGED, refreshFolders);
-      window.removeEventListener('focus', refreshFolders);
-    };
-  }, []);
-
   useEffect(() => {
     setWorkspaceCreatedAt(ensureWorkspaceCreatedAt(JSON.parse(workspaceNamesSnapshot)));
   }, [workspaceNames, workspaceNamesSnapshot]);
@@ -349,7 +329,7 @@ function ConversationHistorySidebarComponent({
     setActiveWorkspace(getConversationWorkspaceName(fork));
     setExpandedWorkspaces((current) => new Set([...current, getConversationWorkspaceName(fork)]));
     navigate(fork.workspaceType === 'report' ? '/report' : '/ask');
-    toast.success('已创建分叉会话');
+    toast.success('已创建分叉对话');
   };
 
   useEffect(() => {
@@ -395,7 +375,7 @@ function ConversationHistorySidebarComponent({
     }
     setManualOrder(nextOrder);
     setViewOptions((current) => current.sort === 'manual' ? current : { ...current, sort: 'manual' });
-    setSortAnnouncement(source.kind === 'workspace' ? '工作区顺序已更新' : '会话在当前工作区内的顺序已更新');
+    setSortAnnouncement(source.kind === 'workspace' ? '分组顺序已更新' : '对话在当前分组内的顺序已更新');
   };
 
   const endDrag = () => {
@@ -502,7 +482,7 @@ function ConversationHistorySidebarComponent({
               className={`flex h-full min-w-0 flex-1 cursor-grab items-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 active:cursor-grabbing ${titlePadding}`}
             >
               <span className={`min-w-0 flex-1 truncate text-sm font-normal leading-[22px] ${isArchived ? 'text-[#a8adb5]' : 'text-[#1d2129]'}`}>
-                {hasStarted ? conversation.title : '新会话'}
+                {hasStarted ? conversation.title : '新对话'}
               </span>
             </button>
           </TooltipTrigger>
@@ -537,8 +517,8 @@ function ConversationHistorySidebarComponent({
               type="button"
               onClick={() => onArchiveConversation(conversation.id, !conversation.isArchived)}
               className={`flex h-7 w-7 items-center justify-center rounded-[6px] text-[#86909c] transition-colors hover:bg-white hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 ${isArchived ? 'order-last' : ''}`}
-              aria-label={`${isArchived ? '取消归档' : '归档会话'}：${conversation.title}`}
-              title={isArchived ? '取消归档' : '归档会话'}
+              aria-label={`${isArchived ? '取消归档' : '归档对话'}：${conversation.title}`}
+              title={isArchived ? '取消归档' : '归档对话'}
             >
               {conversation.isArchived ? <ArchiveRestore aria-hidden="true" className="h-4 w-4" /> : <Archive aria-hidden="true" className="h-4 w-4" />}
             </button>
@@ -546,9 +526,9 @@ function ConversationHistorySidebarComponent({
               type="button"
               onClick={() => setConversationPinned(conversation.id, !conversation.isPinned)}
               className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[#86909c] transition-colors hover:bg-white hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
-              aria-label={`${conversation.isPinned ? '取消置顶' : '置顶会话'}：${conversation.title}`}
+              aria-label={`${conversation.isPinned ? '取消置顶' : '置顶对话'}：${conversation.title}`}
               aria-pressed={Boolean(conversation.isPinned)}
-              title={conversation.isPinned ? '取消置顶' : '置顶会话'}
+              title={conversation.isPinned ? '取消置顶' : '置顶对话'}
             >
               <Pin
                 aria-hidden="true"
@@ -574,26 +554,29 @@ function ConversationHistorySidebarComponent({
 
   return (
     <aside
+      ref={embedded ? embeddedDialogContainerRef : undefined}
       data-testid="conversation-history-sidebar"
-      aria-label="工作区侧栏"
-      className="relative flex h-full w-[280px] min-h-0 shrink-0 flex-col rounded-tl-[20px] bg-[#f8f9fb]/80 max-sm:hidden"
+      aria-label="分组侧栏"
+      className={`relative flex h-full min-h-0 shrink-0 flex-col ${embedded ? 'w-full bg-[#f8f9fb]' : 'w-[280px] bg-[#f8f9fb]/80 max-sm:hidden'} ${fullScreen || embedded ? '' : 'rounded-tl-[20px]'}`}
     >
       <div
         className="flex h-full min-h-0 w-full flex-col px-4 pt-4"
         style={{ fontFamily: '"PingFang SC", "PingFang_SC", "Microsoft YaHei", Arial, sans-serif' }}
       >
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => onNewConversation()}
-              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] border border-[#dedfe3] bg-white px-3 text-center text-[15px] font-normal leading-[22px] text-[#1d2129] transition-colors hover:border-[#c9cdd4] hover:bg-[#fcfdff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
+              className="flex h-11 min-w-0 flex-1 items-center justify-start gap-2.5 rounded-[10px] border border-[#e5e9f0] bg-white px-3 text-left text-[15px] font-medium leading-[22px] text-[#1d2129] shadow-[0_1px_3px_rgba(29,33,41,0.04)] transition-colors hover:border-[#d2dcef] hover:bg-[#fcfdff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
             >
-              <MessageCirclePlus aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[#165dff] text-white shadow-[0_2px_4px_rgba(22,93,255,0.18)]">
+                <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+              </span>
               <span className="min-w-0 truncate">{newConversationLabel}</span>
             </button>
             {onCollapse && (
-              <HistorySidebarToggle expanded onClick={onCollapse} />
+              <HistorySidebarToggle expanded onClick={onCollapse} className="h-9 w-9 rounded-[8px] hover:bg-white" />
             )}
           </div>
 
@@ -601,58 +584,16 @@ function ConversationHistorySidebarComponent({
             type="button"
             onClick={() => navigate('/automations')}
             aria-current={window.location.pathname === '/automations' ? 'page' : undefined}
-            className={`flex h-10 shrink-0 items-center gap-3 rounded-[10px] px-3 text-left text-[14px] text-[#4e5969] transition-colors hover:bg-[#eceeef] hover:text-[#1d2129] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 ${window.location.pathname === '/automations' ? 'bg-[#eceeef] text-[#1d2129]' : ''}`}
+            className={`flex h-10 shrink-0 items-center gap-3 rounded-[10px] border px-2.5 text-left text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 ${window.location.pathname === '/automations' ? 'border-[#e5e9f0] bg-white font-medium text-[#1d2129] shadow-[0_1px_3px_rgba(29,33,41,0.04)]' : 'border-transparent text-[#4e5969] hover:border-[#edf0f4] hover:bg-white hover:text-[#1d2129]'}`}
           >
             <Clock3 aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
             <span>自动化任务</span>
           </button>
 
           <div className="flex min-h-0 flex-1 flex-col gap-2">
-            {searchOpen ? (
-              <div className="flex h-9 shrink-0 items-center gap-2 rounded-[12px] border border-[#d3d6db] bg-transparent pl-3 pr-1.5 transition-colors focus-within:border-[#86909c]">
-                <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-[#86909c]" strokeWidth={1.8} />
-                <input
-                  autoFocus
-                  value={historyQuery}
-                  onChange={(event) => {
-                    setHistoryQuery(event.target.value);
-                    setVisibleConversationCount(HISTORY_BATCH_SIZE);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') closeSearch();
-                  }}
-                  className="min-w-0 flex-1 bg-transparent text-sm leading-5 text-[#1d2129] outline-none placeholder:text-[#86909c]"
-                  placeholder="搜索会话名称"
-                  aria-label="搜索会话名称"
-                />
-                <button
-                  type="button"
-                  onClick={closeSearch}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#86909c] transition-colors hover:bg-[#eceeef] hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
-                  aria-label="关闭会话搜索"
-                  title="关闭搜索"
-                >
-                  <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
-                </button>
-              </div>
-            ) : (
-            <div className="flex h-8 items-center justify-between px-1">
-              <span className="text-[15px] font-normal leading-[22px] text-[#86909c]">{historyFilter === 'archived' ? '已归档会话' : '工作区'}</span>
-              <div className="relative flex items-center gap-1">
-                <button
-                  ref={searchButtonRef}
-                  type="button"
-                  onClick={() => {
-                    setSearchOpen((current) => !current);
-                    setFilterOpen(false);
-                  }}
-                  className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-transparent text-[#86909c] transition-colors hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
-                  aria-label="搜索"
-                  aria-pressed={searchOpen}
-                  title="搜索"
-                >
-                  <Search className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                </button>
+            <div className="flex h-9 items-center justify-between px-1">
+              <span className="text-[14px] font-medium leading-[22px] text-[#4e5969]">{historyFilter === 'archived' ? '已归档对话' : '分组'}</span>
+              <div className="flex shrink-0 items-center gap-1">
                 <HistoryViewOptionsMenu
                   open={filterOpen}
                   onOpenChange={setFilterOpen}
@@ -663,30 +604,64 @@ function ConversationHistorySidebarComponent({
                     endDrag();
                   }}
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterOpen(false);
-                    setWorkspaceDialogOpen(true);
-                  }}
-                  className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-transparent text-[#86909c] transition-colors hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
-                  aria-label="添加工作区"
-                  title="添加工作区"
-                >
-                  <FilePlus2 aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                </button>
+                <Tooltip delayDuration={400}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterOpen(false);
+                        setWorkspaceDialogOpen(true);
+                      }}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[#4e5969] transition-colors hover:bg-[#eceeef] hover:text-[#1d2129] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
+                      aria-label="新建分组"
+                    >
+                      <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" sideOffset={8}>新建分组</TooltipContent>
+                </Tooltip>
               </div>
             </div>
-            )}
+            <div className="flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-[#d3d6db] bg-transparent pl-3 pr-1 transition-colors focus-within:border-[#86909c]">
+              <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-[#86909c]" strokeWidth={1.8} />
+              <input
+                ref={searchInputRef}
+                value={historyQuery}
+                onChange={(event) => {
+                  setHistoryQuery(event.target.value);
+                  setVisibleConversationCount(HISTORY_BATCH_SIZE);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    clearSearch();
+                  }
+                }}
+                className="min-w-0 flex-1 bg-transparent text-sm leading-5 text-[#1d2129] outline-none placeholder:text-[#86909c]"
+                placeholder="搜索对话名称"
+                aria-label="搜索对话名称"
+              />
+              {historyQuery && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#86909c] transition-colors hover:bg-[#eceeef] hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
+                  aria-label="清除搜索内容"
+                  title="清除搜索内容"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+                </button>
+              )}
+            </div>
             <div className="relative min-h-0 flex-1">
               <div ref={scrollContainerRef} onScroll={handleScroll} className="history-scrollbar h-full space-y-1 overflow-x-hidden overflow-y-auto pb-2 pr-1">
                 {viewOptions.grouping === 'list' ? (
                   <>
                     {filteredConversations.slice(0, visibleConversationCount).map(renderConversation)}
                     {filteredConversations.length > visibleConversationCount && (
-                      <button type="button" onClick={() => setVisibleConversationCount((current) => current + HISTORY_BATCH_SIZE)} className="h-8 px-2 text-xs text-[#86909c] hover:text-[#4e5969]">加载更多会话</button>
+                      <button type="button" onClick={() => setVisibleConversationCount((current) => current + HISTORY_BATCH_SIZE)} className="h-8 px-2 text-xs text-[#86909c] hover:text-[#4e5969]">加载更多对话</button>
                     )}
-                    {filteredConversations.length === 0 && <p className="px-2 py-4 text-center text-xs text-[#86909c]">暂无符合条件的会话</p>}
+                    {filteredConversations.length === 0 && <p className="px-2 py-4 text-center text-xs text-[#86909c]">暂无符合条件的对话</p>}
                   </>
                 ) : workspaceGroups.map(({ name: workspaceName, items }, workspaceIndex) => (
                   <div key={workspaceName}>
@@ -709,7 +684,7 @@ function ConversationHistorySidebarComponent({
                               });
                             }}
                             className="flex h-full min-w-0 flex-1 cursor-grab items-center gap-2 rounded-[6px] pr-[62px] text-left text-[14px] font-normal leading-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 active:cursor-grabbing"
-                            aria-label={`${expandedWorkspaces.has(workspaceName) ? '收起' : '展开'}工作区：${workspaceName}`}
+                            aria-label={`${expandedWorkspaces.has(workspaceName) ? '收起' : '展开'}分组：${getWorkspaceDisplayName(workspaceName)}`}
                             aria-current={selectedWorkspaceName === workspaceName ? 'true' : undefined}
                             aria-expanded={expandedWorkspaces.has(workspaceName)}
                             aria-controls={`workspace-conversations-${workspaceIndex}`}
@@ -726,7 +701,7 @@ function ConversationHistorySidebarComponent({
                                 <FolderClosed className="h-[18px] w-[18px] text-[#86909c] group-hover:hidden" strokeWidth={1.7} />
                               ))}
                             </span>
-                            <span className="min-w-0 flex-1 truncate">{workspaceName}</span>
+                                <span className="min-w-0 flex-1 truncate">{getWorkspaceDisplayName(workspaceName)}</span>
                           </button>
                         </TooltipTrigger>
                         <div className={`absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5 transition-opacity ${selectedWorkspaceName === workspaceName || openWorkspaceMenu === workspaceName ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}>
@@ -734,7 +709,7 @@ function ConversationHistorySidebarComponent({
                             <DropdownMenuTrigger asChild>
                               <button
                                 type="button"
-                                aria-label={`工作区更多操作：${workspaceName}`}
+                                aria-label={`分组更多操作：${getWorkspaceDisplayName(workspaceName)}`}
                                 title="更多操作"
                                 className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[#86909c] transition-colors hover:bg-white hover:text-[#1d2129] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 data-[state=open]:bg-white data-[state=open]:text-[#1d2129]"
                               >
@@ -751,17 +726,6 @@ function ConversationHistorySidebarComponent({
                                 <Pencil aria-hidden="true" className="h-4 w-4" />
                                 重命名
                               </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={!workspaceFolders.has(workspaceName)}
-                                onSelect={() => {
-                                  const directory = workspaceFolders.get(workspaceName);
-                                  if (directory) void showWorkspaceFolder(directory);
-                                }}
-                                className="h-9 gap-2.5 rounded-[6px] px-2.5 data-[disabled]:text-[#86909c]"
-                              >
-                                <FolderOpen aria-hidden="true" className="h-4 w-4" />
-                                在文件夹显示
-                              </DropdownMenuItem>
                               <DropdownMenuSeparator className="mx-2 my-1 bg-[#e5e6eb]" />
                               <DropdownMenuItem
                                 variant="destructive"
@@ -769,7 +733,7 @@ function ConversationHistorySidebarComponent({
                                 className="h-9 gap-2.5 rounded-[6px] px-2.5"
                               >
                                 <Trash2 aria-hidden="true" className="h-4 w-4" />
-                                删除工作区
+                                删除分组
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -781,8 +745,8 @@ function ConversationHistorySidebarComponent({
                               onNewConversation(workspaceName);
                             }}
                             className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[#86909c] transition-colors hover:bg-white hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
-                            aria-label={`在${workspaceName}中新建对话`}
-                            title="新会话"
+                            aria-label={`在${getWorkspaceDisplayName(workspaceName)}中新建对话`}
+                            title="新对话"
                           >
                             <MessageCirclePlus aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
                           </button>
@@ -791,7 +755,7 @@ function ConversationHistorySidebarComponent({
                       <HistoryDetailTooltipContent
                         testId={`workspace-history-tooltip-${workspaceIndex}`}
                         sideOffset={28}
-                        title={workspaceName}
+                        title={getWorkspaceDisplayName(workspaceName)}
                         timestamp={Object.prototype.hasOwnProperty.call(workspaceCreatedAt, workspaceName)
                           ? `创建于 ${formatHistoryTimestamp(new Date(workspaceCreatedAt[workspaceName]))}`
                           : '正在记录创建时间…'}
@@ -800,7 +764,7 @@ function ConversationHistorySidebarComponent({
                     <div
                       id={`workspace-conversations-${workspaceIndex}`}
                       role="group"
-                      aria-label={`${workspaceName}的会话`}
+                      aria-label={`${getWorkspaceDisplayName(workspaceName)}的对话`}
                       hidden={!expandedWorkspaces.has(workspaceName) || items.length === 0}
                       className={`mt-1 space-y-1 ${viewOptions.grouping === 'tree' ? 'ml-4 border-l border-[#d9dce3] pl-1' : ''}`}
                     >
@@ -813,7 +777,7 @@ function ConversationHistorySidebarComponent({
                               onClick={() => setVisibleConversationCount((current) => current + HISTORY_BATCH_SIZE)}
                               className="h-8 px-2 text-xs text-[#86909c] hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
                             >
-                              加载更多会话
+                              加载更多对话
                             </button>
                           )}
                         </>
@@ -854,6 +818,7 @@ function ConversationHistorySidebarComponent({
         workspaceNames={workspaceNames}
         onOpenChange={setWorkspaceDialogOpen}
         onCreated={createWorkspace}
+        dialogContainer={embedded ? embeddedDialogContainerRef.current : undefined}
       />
       <WorkspaceCreateDialog
         open={pendingRenameWorkspace !== null}
@@ -871,20 +836,25 @@ function ConversationHistorySidebarComponent({
             return next;
           });
         }}
+        dialogContainer={embedded ? embeddedDialogContainerRef.current : undefined}
       />
       <Dialog
         open={workspaceDeleteDialogOpen}
         onOpenChange={setWorkspaceDeleteDialogOpen}
       >
-        <DialogContent className="max-w-[400px] gap-5 rounded-[12px] border-[#e5e6eb] p-5 shadow-[0_12px_32px_rgba(29,33,41,0.16)]">
+        <DialogContent
+          portalContainer={embedded ? embeddedDialogContainerRef.current : undefined}
+          overlayClassName={embedded ? 'absolute inset-0' : undefined}
+          className={`max-w-[400px] gap-5 rounded-[12px] border-[#e5e6eb] p-5 shadow-[0_12px_32px_rgba(29,33,41,0.16)] ${embedded ? 'absolute left-1/2 top-1/2 w-[calc(100%-24px)] -translate-x-1/2 -translate-y-1/2' : ''}`}
+        >
           <DialogHeader className="gap-2">
-            <DialogTitle className="text-[18px] leading-[26px]">删除工作区</DialogTitle>
+              <DialogTitle className="text-[18px] leading-[26px]">删除分组</DialogTitle>
             <DialogDescription className="break-words leading-[22px] text-[#4e5969]">
               {deleteWorkspaceTarget === null
-                ? '至少保留一个工作区，请先新建其他工作区。'
-                : <>将把“{pendingDeleteWorkspace}”从工作区列表中移除。{deleteWorkspaceConversationCount > 0
-                  ? `会话记录会保留，其会话将显示在“${deleteWorkspaceTarget}”下。`
-                  : '该工作区为空。'}</>}
+                ? '至少保留一个分组，请先新建其他分组。'
+                : <>将把“{getWorkspaceDisplayName(pendingDeleteWorkspace)}”从分组列表中移除。{deleteWorkspaceConversationCount > 0
+                  ? `对话记录会保留，其对话将显示在“${deleteWorkspaceTarget}”下。`
+                  : '该分组为空。'}</>}
             </DialogDescription>
           </DialogHeader>
           {workspaceDeleteError && <p role="alert" className="text-xs text-[#f53f3f]">{workspaceDeleteError}</p>}
@@ -913,7 +883,7 @@ function ConversationHistorySidebarComponent({
               }}
               className="h-9 rounded-[6px] bg-[#f53f3f] px-4 text-white transition-colors hover:bg-[#d9363e] disabled:cursor-not-allowed disabled:bg-[#c9cdd4]"
             >
-              删除工作区
+              删除分组
             </button>
           </DialogFooter>
         </DialogContent>

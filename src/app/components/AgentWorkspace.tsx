@@ -54,14 +54,6 @@ import {
   CommandList,
 } from './ui/command';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from './ui/dialog';
 import globalLine from '../../assets/figma-home/global-line.svg';
 import globalLineSelected from '../../assets/figma-home/global-line-selected.svg';
 import micLine from '../../assets/figma-home/mic-line.svg';
@@ -231,6 +223,7 @@ type ExecuteQuestionOptions = {
   forceDeepAnalysis?: boolean;
   forceNewConversation?: boolean;
   reportTemplateId?: string;
+  reportTemplateName?: string;
   reportTemplateUsage?: ReportTemplateUsage;
   inheritedTimeRange?: string;
   selectedKnowledgeDocumentIds?: string[];
@@ -594,10 +587,6 @@ export default function AgentWorkspace({
   } = useWorkspace();
 
   const [inputValue, setInputValue] = useSessionDraft('workspace.' + mode + '.question', '');
-  const [taskGoal, setTaskGoal] = useSessionDraft('workspace.' + mode + '.taskGoal', '');
-  const [planEnabled, setPlanEnabled] = useSessionDraft('workspace.' + mode + '.planEnabled', false);
-  const [commandDialogOpen, setCommandDialogOpen] = useState(false);
-  const [goalDraft, setGoalDraft] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [pendingMessageId, setPendingMessageId] = useState<string | null>(null);
@@ -1303,11 +1292,7 @@ export default function AgentWorkspace({
           indicatorPool: indicatorAssets,
         })
       : null;
-    const contextualQuestion = [
-      taskGoal && `任务目标：${taskGoal}`,
-      planEnabled && '请先制定执行计划，明确分析步骤和预期产出，再开展分析。',
-      trimmedQuestion,
-    ].filter(Boolean).join('\n\n');
+    const contextualQuestion = trimmedQuestion;
     const executionQuestion = options?.inheritedTimeRange
       ? `${contextualQuestion.replace(/[。！？!?，,]+$/, '')}，时间范围沿用上一轮：${options.inheritedTimeRange}`
       : contextualQuestion;
@@ -1335,7 +1320,7 @@ export default function AgentWorkspace({
     if (!conversation) return;
 
     if (
-      (conversation.title === newConversationLabel || conversation.title === '新会话') &&
+      (conversation.title === newConversationLabel || conversation.title === '新对话' || conversation.title === '新会话') &&
       conversation.messages.length === 0
     ) {
       updateConversation(conversation.id, {
@@ -1357,6 +1342,7 @@ export default function AgentWorkspace({
       content: options?.userMessageContent ?? trimmedQuestion,
       timestamp: new Date(),
       selectedKnowledgeDocumentIds: options?.selectedKnowledgeDocumentIds,
+      selectedReportTemplateName: options?.reportTemplateName,
     };
     shouldFollowConversationRef.current = true;
     setSelectedQuestionId(userMessage.id);
@@ -1724,6 +1710,7 @@ export default function AgentWorkspace({
       forceDeepAnalysis: autoSubmit.deepAnalysisEnabled,
       forceNewConversation: autoSubmit.forceNewConversation,
       reportTemplateId: autoSubmit.reportTemplateId,
+      reportTemplateName: autoSubmit.reportTemplateName,
     });
     navigate('.', {
       replace: true,
@@ -1737,19 +1724,21 @@ export default function AgentWorkspace({
 
     if (!cleanedQuestion) return;
 
-    const targetMode = inferPromptMode(
+    const targetMode = selectedReportTemplateId
+      ? 'report'
+      : inferPromptMode(
       cleanedQuestion,
       selectedComposerMode === 'smart'
         ? null
         : selectedComposerMode === 'qa'
           ? 'ask'
           : selectedComposerMode,
-    );
+      );
 
-    if (mode === 'ask' && selectedComposerMode === 'ask' && targetMode === 'report') {
+    if (mode === 'ask' && selectedComposerMode === 'ask' && targetMode === 'report' && !selectedReportTemplateId) {
       const conversation = currentConversation ?? createConversation(mode, newConversationLabel);
 
-      if ((conversation.title === newConversationLabel || conversation.title === '新会话') && conversation.messages.length === 0) {
+      if ((conversation.title === newConversationLabel || conversation.title === '新对话' || conversation.title === '新会话') && conversation.messages.length === 0) {
         updateConversation(conversation.id, {
           title: generateConversationTitle(cleanedQuestion),
         });
@@ -1792,6 +1781,9 @@ export default function AgentWorkspace({
         reportTemplateId: targetMode === 'report'
           ? selectedReportTemplateId ?? undefined
           : undefined,
+        reportTemplateName: targetMode === 'report'
+          ? reportTemplates.find((template) => template.id === selectedReportTemplateId)?.name
+          : undefined,
         forceNewConversation: false,
       };
 
@@ -1822,6 +1814,9 @@ export default function AgentWorkspace({
     executeQuestion(cleanedQuestion, {
       manualSkillIds,
       reportTemplateId,
+      reportTemplateName: reportTemplateId
+        ? reportTemplates.find((template) => template.id === reportTemplateId)?.name
+        : undefined,
       reportTemplateUsage,
       selectedKnowledgeDocumentIds: selectedKnowledgeDocuments.map((item) => item.id),
     });
@@ -2367,16 +2362,6 @@ export default function AgentWorkspace({
       return;
     }
 
-    if (action === 'goal') {
-      setGoalDraft(taskGoal);
-      setCommandDialogOpen(true);
-      return;
-    }
-
-    if (action === 'plan') {
-      setPlanEnabled((current) => !current);
-      toast(planEnabled ? '已退出计划模式' : '已进入计划模式，将先制定分析计划');
-    }
   };
 
   const handleComposerFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -2672,7 +2657,14 @@ export default function AgentWorkspace({
       </div>
 
       <div className="flex min-h-10 flex-wrap items-center gap-3">
-        <ComposerActionsMenu anchorRef={composerRef} onAction={handleComposerAction} />
+        <ComposerActionsMenu
+          anchorRef={composerRef}
+          onAction={handleComposerAction}
+          templates={reportTemplates}
+          selectedTemplateId={selectedReportTemplateId}
+          onSelectTemplate={setSelectedReportTemplateId}
+          onClearTemplate={() => setSelectedReportTemplateId(null)}
+        />
         <div className="ml-auto min-w-0 text-xs text-gray-400">
           {selectedManualSkills.length > 0 ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -2806,6 +2798,7 @@ export default function AgentWorkspace({
                 <div key={thread.userMessage.id} className="space-y-7 sm:space-y-9">
                   <div className="flex w-full flex-col items-end gap-2">
                     <div className="max-w-[90%] rounded-[20px] bg-[#edf3ff] px-5 py-3 text-[15px] leading-7 text-[#1d2129] sm:max-w-[80%] sm:px-6">
+                      {thread.userMessage.selectedReportTemplateName && <div className="mb-1.5 inline-flex max-w-full items-center gap-1 rounded-md bg-white/80 px-2 py-1 text-xs leading-4 text-[#365f9d]"><FileText aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span className="truncate">报告模板：{thread.userMessage.selectedReportTemplateName}</span></div>}
                       <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{thread.userMessage.content}</p>
                     </div>
                     <div className="flex items-center gap-3 pr-1 text-xs text-[#86909c]">
@@ -2932,7 +2925,8 @@ export default function AgentWorkspace({
             <section className={`${deepAnalysisMobilePane === 'activity' ? 'flex' : 'hidden'} workspace-wide-flex min-h-0 flex-col overflow-hidden bg-white ${isDeepAnalysisWorkbenchOpen ? '' : 'workspace-single-activity'}`}>
               <div className={`shrink-0 px-4 pb-4 pt-10 ${isDeepAnalysisWorkbenchOpen ? '' : 'workspace-single-activity-header'}`}>
                 <div className="flex justify-end">
-                  <div className="inline-flex max-w-[720px] flex-wrap items-center justify-end rounded-[24px] bg-[#f2f4f7] px-4 py-2 text-[16px] font-normal leading-6 text-[#1d2129]">
+                  <div className="inline-flex max-w-[720px] flex-col items-end rounded-[24px] bg-[#f2f4f7] px-4 py-2 text-[16px] font-normal leading-6 text-[#1d2129]">
+                    {activeQuestionThread.userMessage.selectedReportTemplateName && <span className="mb-1 inline-flex max-w-full items-center gap-1 rounded-md bg-white/80 px-2 py-1 text-xs leading-4 text-[#365f9d]"><FileText aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span className="truncate">报告模板：{activeQuestionThread.userMessage.selectedReportTemplateName}</span></span>}
                     <span className="whitespace-pre-wrap break-words">{activeQuestionThread.userMessage.content}</span>
                   </div>
                 </div>
@@ -3145,7 +3139,8 @@ export default function AgentWorkspace({
                     return (
                       <div key={thread.userMessage.id} className="space-y-4">
                         <div className="flex justify-end">
-                          <div className="inline-flex max-w-[720px] flex-wrap items-center justify-end gap-1.5 rounded-[18px] bg-[#f2f4f7] px-3 py-2 text-sm font-normal leading-[22px] text-[#1d2129]">
+                          <div className="inline-flex max-w-[720px] flex-col items-end rounded-[18px] bg-[#f2f4f7] px-3 py-2 text-sm font-normal leading-[22px] text-[#1d2129]">
+                            {thread.userMessage.selectedReportTemplateName && <span className="mb-1 inline-flex max-w-full items-center gap-1 rounded-md bg-white/80 px-2 py-1 text-xs leading-4 text-[#365f9d]"><FileText aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span className="truncate">报告模板：{thread.userMessage.selectedReportTemplateName}</span></span>}
                             <span className="whitespace-pre-wrap break-words">{thread.userMessage.content}</span>
                           </div>
                         </div>
@@ -3271,42 +3266,6 @@ export default function AgentWorkspace({
             ? renderReportWorkspace()
             : renderStandardWorkspace()}
       </div>
-      <Dialog open={commandDialogOpen} onOpenChange={setCommandDialogOpen}>
-        <DialogContent className="rounded-[16px] border-[#e5e6eb] bg-white text-[#1d2129]">
-          <DialogHeader>
-            <DialogTitle>任务目标</DialogTitle>
-            <DialogDescription>
-              设置本工作区的长期目标，后续提问将结合此目标进行分析。
-            </DialogDescription>
-          </DialogHeader>
-          <textarea
-            aria-label="任务目标"
-            value={goalDraft}
-            onChange={(event) => setGoalDraft(event.target.value)}
-            placeholder="例如：持续分析门诊运营表现，定位收入与就诊量变化的原因"
-            className="min-h-28 resize-y rounded-[10px] border border-[#e5e6eb] p-3 text-sm leading-6 outline-none focus:border-[#86909c]"
-          />
-          <DialogFooter>
-            <button
-              type="button"
-              onClick={() => setCommandDialogOpen(false)}
-              className="h-9 rounded-[8px] border border-[#e5e6eb] px-4 text-sm hover:bg-[#f7f8fa]"
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTaskGoal(goalDraft.trim());
-                setCommandDialogOpen(false);
-              }}
-              className="h-9 rounded-[8px] bg-[#1d2129] px-4 text-sm text-white hover:bg-[#4e5969]"
-            >
-              保存目标
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

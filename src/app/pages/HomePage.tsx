@@ -21,11 +21,10 @@ import { type PromptModeBarSelection } from '../components/PromptModeBar';
 import { PromptComposerFrame } from '../components/PromptComposerFrame';
 import { ComposerActionsMenu, type ComposerAction } from '../components/ComposerActionsMenu';
 import { HomeModelSelector } from '../components/HomeModelSelector';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { inferPromptMode, type PromptMode } from '../utils/promptMode';
 import { WorkspaceCreateDialog } from '../components/WorkspaceCreateDialog';
-import { readWorkspaceNames, saveWorkspaceNames, subscribeWorkspaceNames } from '../utils/workspaceStorage';
+import { getWorkspaceDisplayName, readWorkspaceNames, saveWorkspaceNames, subscribeWorkspaceNames } from '../utils/workspaceStorage';
 import { getConversationWorkspaceName } from '../utils/conversationHistoryStorage';
 
 type HomeMode = PromptMode;
@@ -157,19 +156,17 @@ export default function HomePage() {
     deleteConversation,
     setActiveConversationForWorkspace,
     updateConversation,
+    reportTemplates,
   } = useWorkspace();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [taskGoal, setTaskGoal] = useSessionDraft('home.taskGoal', '');
-  const [planEnabled, setPlanEnabled] = useSessionDraft('home.planEnabled', false);
-  const [commandDialogOpen, setCommandDialogOpen] = useState(false);
-  const [goalDraft, setGoalDraft] = useState('');
   const [selectedMode, setSelectedMode] = useState<HomeInputMode>('smart');
   const [workspaceNames, setWorkspaceNames] = useState(readWorkspaceNames);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false);
   const [selectedReportTemplateId, setSelectedReportTemplateId] = useState<string | null>(null);
+  const selectedReportTemplate = reportTemplates.find((template) => template.id === selectedReportTemplateId && template.status === 'published');
   const [draft, setDraft] = useSessionDraft('home.question', '');
   const [deepAnalysisEnabled, setDeepAnalysisEnabled] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -282,12 +279,7 @@ export default function HomePage() {
 
   const handleComposerAction = (action: ComposerAction) => {
     if (action === 'file') fileInputRef.current?.click();
-    if (action === 'goal') { setGoalDraft(taskGoal); setCommandDialogOpen(true); }
     if (action === 'model') navigate('/settings?section=llm');
-    if (action === 'plan') {
-      setPlanEnabled(!planEnabled);
-      toast(planEnabled ? '已退出计划模式' : '已进入计划模式，将先制定分析计划');
-    }
   };
 
   const submit = (
@@ -297,10 +289,11 @@ export default function HomePage() {
     const question = submittedQuestion.trim();
     if (!question) return;
     if (!guardLicense('execute')) return;
-    const resolvedMode =
-      options?.mode ??
+    const resolvedMode = selectedReportTemplateId
+      ? 'report'
+      : options?.mode ??
       (selectedMode === 'smart'
-        ? inferPromptMode(question, null)
+        ? inferPromptMode(question, selectedReportTemplateId ? 'report' : null)
         : selectedMode === 'qa'
           ? 'ask'
           : selectedMode);
@@ -328,12 +321,13 @@ export default function HomePage() {
 
     const autoSubmit: WorkspaceAutoSubmitPayload = {
       mode: resolvedMode,
-      question: [taskGoal && `任务目标：${taskGoal}`, planEnabled && '请先制定执行计划，明确分析步骤和预期产出，再开展分析。', question].filter(Boolean).join('\n\n'),
+      question,
       userMessageContent: question,
       conversationId: conversation.id,
       nonce: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       deepAnalysisEnabled: shouldUseDeepAnalysis,
       reportTemplateId: resolvedMode === 'report' ? selectedReportTemplateId ?? undefined : undefined,
+      reportTemplateName: resolvedMode === 'report' ? selectedReportTemplate?.name : undefined,
       forceNewConversation: false,
     };
 
@@ -395,14 +389,15 @@ export default function HomePage() {
         className="relative h-full overflow-x-hidden overflow-y-auto rounded-[inherit]"
       >
               {!sidebarOpen && openSidebar && (
-                <HistorySidebarToggle
-                  expanded={false}
-                  onClick={openSidebar}
-                  className="absolute left-4 top-6 z-20"
-                />
+                <div className="absolute left-4 top-6 z-20">
+                  <HistorySidebarToggle
+                    expanded={false}
+                    onClick={openSidebar}
+                  />
+                </div>
               )}
               <section
-                className="relative mx-auto flex w-full max-w-[1208px] flex-col px-4 pb-8 pt-12 lg:px-6 [@media(max-height:700px)]:pt-8 max-sm:pt-12"
+                className="relative mx-auto flex min-h-full w-full max-w-[1208px] flex-col justify-center px-4 pb-20 pt-16 lg:px-6"
               >
                 <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6">
                   <div className="flex w-full items-center gap-3">
@@ -427,73 +422,12 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  <div
-                    className={`relative w-full ${
-                      selectedMode === 'report' ? 'z-30' : 'z-0'
-                    }`}
-                  >
-                    <div className="relative z-30 mb-2 flex w-full items-center px-1">
-                        <div className="relative">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setWorkspaceMenuOpen((current) => !current);
-                            }}
-                            className={`inline-flex h-9 max-w-[220px] items-center gap-2 rounded-[9px] px-2.5 text-[14px] leading-[22px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/25 ${workspaceMenuOpen ? 'bg-[#f2f3f5] text-[#1d2129]' : 'text-[#1d2129] hover:bg-[#f7f8fa]'}`}
-                            aria-haspopup="menu"
-                            aria-expanded={workspaceMenuOpen}
-                            aria-label="选择工作区"
-                          >
-                            <Folder aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
-                            <span className="max-w-[160px] truncate">{selectedWorkspace}</span>
-                            <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#86909c]" strokeWidth={1.8} />
-                          </button>
-                          {workspaceMenuOpen && (
-                            <div className="absolute left-0 top-10 z-30 flex max-h-[352px] w-[260px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[10px] border border-[#e5e6eb] bg-white p-1 shadow-[0_10px_24px_rgba(29,33,41,0.12)]" role="menu">
-                              <div className="min-h-0 flex-1 overflow-y-auto">
-                                {workspaceNames.map((workspace) => (
-                                  <button
-                                    key={workspace}
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={() => {
-                                      setSelectedWorkspace(workspace);
-                                      setWorkspaceMenuOpen(false);
-                                      if (workspace !== selectedWorkspace && homeState?.conversationId) {
-                                        const { conversationId: _previousConversation, ...remainingState } = homeState;
-                                        navigate('.', { replace: true, state: Object.keys(remainingState).length ? remainingState : null });
-                                      }
-                                    }}
-                                    className={`flex h-9 w-full min-w-0 items-center gap-2 rounded-[7px] px-2.5 text-left text-sm transition-colors ${selectedWorkspace === workspace ? 'bg-[#edf3ff] text-[#165dff]' : 'text-[#4e5969] hover:bg-[#f7f8fa]'}`}
-                                  >
-                                    <Folder aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                                    <span className="min-w-0 flex-1 truncate">{workspace}</span>
-                                    {selectedWorkspace === workspace && <span aria-hidden="true" className="shrink-0 text-xs">✓</span>}
-                                  </button>
-                                ))}
-                              </div>
-                              <div className="my-1 shrink-0 border-t border-[#f0f1f3]" />
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setWorkspaceDialogOpen(true);
-                                  setWorkspaceMenuOpen(false);
-                                }}
-                                className="flex h-9 w-full shrink-0 items-center gap-2 rounded-[7px] px-2.5 text-left text-sm text-[#4e5969] transition-colors hover:bg-[#f7f8fa]"
-                              >
-                                <span aria-hidden="true" className="text-base leading-none">+</span>
-                                添加工作区...
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                    </div>
+                  <div className={`relative w-full ${selectedMode === 'report' || workspaceMenuOpen ? 'z-30' : 'z-0'}`}>
                     <div ref={composerRef}>
                     <PromptComposerFrame
                       className="w-full"
                       bodyClassName="items-end justify-end !py-3 !pl-4 !pr-3"
-                      overflowVisible={selectedMode === 'report'}
+                      overflowVisible={selectedMode === 'report' || workspaceMenuOpen}
                     >
                     <div className="flex min-h-[128px] w-full flex-col justify-between gap-3">
                       <div className="flex min-h-[76px] w-full items-start gap-2">
@@ -508,11 +442,68 @@ export default function HomePage() {
                         />
                       </div>
                       <div className="flex min-h-10 flex-wrap items-center gap-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-1">
                           <ComposerActionsMenu
                             anchorRef={composerRef}
                             onAction={handleComposerAction}
+                            templates={reportTemplates}
+                            selectedTemplateId={selectedReportTemplateId}
+                            onSelectTemplate={setSelectedReportTemplateId}
+                            onClearTemplate={() => setSelectedReportTemplateId(null)}
                           />
+                          <div className="relative shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setWorkspaceMenuOpen((current) => !current)}
+                              className={`inline-flex h-9 max-w-[220px] items-center gap-2 rounded-[9px] px-2.5 text-[14px] leading-[22px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/25 ${workspaceMenuOpen ? 'bg-[#f2f3f5] text-[#1d2129]' : 'text-[#1d2129] hover:bg-[#f7f8fa]'}`}
+                              aria-haspopup="menu"
+                              aria-expanded={workspaceMenuOpen}
+                              aria-label="选择分组"
+                            >
+                              <Folder aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+                              <span className="max-w-[160px] truncate">{getWorkspaceDisplayName(selectedWorkspace)}</span>
+                              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#86909c]" strokeWidth={1.8} />
+                            </button>
+                            {workspaceMenuOpen && (
+                              <div className="absolute left-0 top-10 z-30 flex max-h-[max(120px,min(352px,calc(100dvh-420px)))] w-[260px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[10px] border border-[#e5e6eb] bg-white p-1 shadow-[0_10px_24px_rgba(29,33,41,0.12)]" role="menu">
+                                <div className="min-h-0 flex-1 overflow-y-auto">
+                                  {workspaceNames.map((workspace) => (
+                                    <button
+                                      key={workspace}
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setSelectedWorkspace(workspace);
+                                        setWorkspaceMenuOpen(false);
+                                        if (workspace !== selectedWorkspace && homeState?.conversationId) {
+                                          const { conversationId: _previousConversation, ...remainingState } = homeState;
+                                          navigate('.', { replace: true, state: Object.keys(remainingState).length ? remainingState : null });
+                                        }
+                                      }}
+                                      className={`flex h-9 w-full min-w-0 items-center gap-2 rounded-[7px] px-2.5 text-left text-sm transition-colors ${selectedWorkspace === workspace ? 'bg-[#edf3ff] text-[#165dff]' : 'text-[#4e5969] hover:bg-[#f7f8fa]'}`}
+                                    >
+                                      <Folder aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+                                      <span className="min-w-0 flex-1 truncate">{getWorkspaceDisplayName(workspace)}</span>
+                                      {selectedWorkspace === workspace && <span aria-hidden="true" className="shrink-0 text-xs">✓</span>}
+                                    </button>
+                                  ))}
+                                </div>
+                                <div className="my-1 shrink-0 border-t border-[#f0f1f3]" />
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setWorkspaceDialogOpen(true);
+                                    setWorkspaceMenuOpen(false);
+                                  }}
+                                  className="flex h-9 w-full shrink-0 items-center gap-2 rounded-[7px] px-2.5 text-left text-sm text-[#4e5969] transition-colors hover:bg-[#f7f8fa]"
+                                >
+                                  <span aria-hidden="true" className="text-base leading-none">+</span>
+                                  添加分组...
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                         <div className="ml-auto flex min-w-0 items-center justify-end gap-2 sm:gap-4">
                           <HomeModelSelector />
@@ -554,7 +545,7 @@ export default function HomePage() {
                   className="mx-auto mt-4 w-full max-w-[960px]"
                 >
                   <div className="flex flex-col gap-12">
-                    <div className="flex w-full flex-wrap items-start gap-3">
+                    <div className="flex w-full flex-wrap items-start justify-start gap-3">
                       {visibleSuggestions.map((suggestion, index) => (
                         <button
                           key={`${suggestion.title}-${index}`}
@@ -598,31 +589,6 @@ export default function HomePage() {
           }
         }}
       />
-      <Dialog open={commandDialogOpen} onOpenChange={setCommandDialogOpen}>
-        <DialogContent className="rounded-[16px] border-[#e5e6eb] bg-white text-[#1d2129]">
-          <DialogHeader>
-            <DialogTitle>任务目标</DialogTitle>
-            <DialogDescription>
-              设置本次任务的长期目标，后续提问将结合此目标进行分析。
-            </DialogDescription>
-          </DialogHeader>
-            <textarea
-              aria-label="任务目标"
-              value={goalDraft}
-              onChange={(event) => setGoalDraft(event.target.value)}
-              placeholder="例如：持续分析门诊运营表现，定位收入与就诊量变化的原因"
-              className="min-h-28 resize-y rounded-[10px] border border-[#e5e6eb] p-3 text-sm leading-6 outline-none focus:border-[#86909c]"
-            />
-          <DialogFooter>
-            <button type="button" onClick={() => setCommandDialogOpen(false)} className="h-9 rounded-[8px] border border-[#e5e6eb] px-4 text-sm hover:bg-[#f7f8fa]">取消</button>
-            <button
-              type="button"
-              onClick={() => { setTaskGoal(goalDraft.trim()); setCommandDialogOpen(false); }}
-              className="h-9 rounded-[8px] bg-[#1d2129] px-4 text-sm text-white hover:bg-[#4e5969]"
-            >保存目标</button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       <WorkspaceCreateDialog
         open={workspaceDialogOpen}
         workspaceNames={workspaceNames}

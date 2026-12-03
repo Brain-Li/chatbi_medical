@@ -6,7 +6,7 @@ import logoutLineIcon from '../../assets/figma-header/logout-box-r-line.svg';
 import { clearDemoAuthSession } from '../utils/demoAuth';
 import { BrandLogo } from './BrandLogo';
 import { LicenseDemoDialog } from './LicenseDemoDialog';
-import { SlidersHorizontal } from 'lucide-react';
+import { Bot, SlidersHorizontal } from 'lucide-react';
 import { useLicense } from '../license/hooks';
 import { isLicenseAdmin } from '../license/service';
 import {
@@ -102,7 +102,7 @@ export function AppHeader({ onLogoutClick }: AppHeaderProps) {
             if (accountMenuOpenedByHover.current) event.preventDefault();
             accountMenuOpenedByHover.current = false;
           }}
-          className="w-[119px] min-w-[119px] rounded-[8px] border-[1.5px] border-[#edeff1] bg-white p-0 text-[#1d2129] shadow-[0_14px_14.1px_rgba(0,0,0,0.11)]"
+          className="w-[148px] min-w-[148px] rounded-[8px] border-[1.5px] border-[#edeff1] bg-white p-0 text-[#1d2129] shadow-[0_14px_14.1px_rgba(0,0,0,0.11)]"
         >
           <DropdownMenuLabel className="flex h-[39px] min-w-0 items-center gap-1 border-b border-[#f2f3f5] px-3 py-0 text-[14px] font-normal leading-[22px] text-[#1d2129]">
             <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
@@ -116,6 +116,13 @@ export function AppHeader({ onLogoutClick }: AppHeaderProps) {
           >
             <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>演示设置</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => navigate('/assistant/embed')}
+            className="h-[38px] cursor-pointer gap-1 rounded-none px-3 py-0 text-[14px] font-normal leading-[22px] text-[#1d2129] hover:bg-[#f7f8fa] focus:bg-[#f7f8fa]"
+          >
+            <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>嵌入式助手</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={handleLogout}

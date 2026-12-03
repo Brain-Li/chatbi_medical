@@ -1,0 +1,31 @@
+{"kind":"deck","id":"pr/do4g8s","name":"Deck"}
+{"kind":"layout","id":"ly/cn6hkbql","editable":false,"name":"Master","type":"master"}
+{"kind":"layout","id":"ly/9oz2tg3u","editable":false,"name":"Title Slide","type":"title","placeholders":[{"name":"title","type":"title"},{"name":"subtitle","type":"subtitle"}]}
+{"kind":"layout","id":"ly/kn6h8jml","editable":false,"name":"Section Header","type":"sectionHeader","placeholders":[{"name":"title","type":"title"}]}
+{"kind":"layout","id":"ly/e9ofqpg7","editable":false,"name":"Title and Body","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/ze103ihc","editable":false,"name":"Title and Two Column","type":"twoColTx","placeholders":[{"name":"title","type":"title"},{"name":"Left column","type":"body"},{"name":"Right column","type":"body"}]}
+{"kind":"layout","id":"ly/fitonu1w","editable":false,"name":"Title and One Column","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/i94nm1cf","editable":false,"name":"Blank","type":"blank"}
+{"kind":"slide","id":"sl/e7adbb","slideIndex":0,"layout":{"id":"ly/i94nm1cf","name":"Blank"},"title":"产品定位（二）：品类、互补关系与差异化","textShapes":15,"backgroundColor":"rgba(255,255,255,1)"}
+{"kind":"textbox","id":"sh/5kj2xgjy","slideIndex":0,"position":{"left":72,"top":48,"width":1140,"height":64},"text":"产品定位（二）：品类、互补关系与差异化","geometry":"rect","lineWidth":0,"style":{"fontSize":40,"typeface":"Microsoft YaHei","color":"#17354B","bold":true,"alignment":"left"}}
+{"kind":"shape","id":"sh/ixs32l0n","slideIndex":0,"position":{"left":72,"top":131,"width":59,"height":5},"geometry":"rect","fillColor":"#1260AA","lineWidth":0}
+{"kind":"textbox","id":"sh/jy1kvq18","slideIndex":0,"position":{"left":72,"top":162,"width":1136,"height":56},"text":"在既有数据体系上提供自然语言分析入口，承接高频、临时、需连续追问的业务分析。","geometry":"rect","lineWidth":0,"style":{"fontSize":23,"typeface":"Microsoft YaHei","color":"#668094","alignment":"left"}}
+{"kind":"textbox","id":"sh/snul8vip","slideIndex":0,"position":{"left":78,"top":260,"width":335,"height":44},"text":"产品品类","geometry":"rect","lineWidth":0,"style":{"fontSize":29,"typeface":"Microsoft YaHei","color":"#1260AA","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/to3210ja","slideIndex":0,"position":{"left":78,"top":326,"width":335,"height":68},"text":"企业级智能问数 / 对话式 BI","geometry":"rect","lineWidth":0,"style":{"fontSize":22,"typeface":"Microsoft YaHei","color":"#17354B","bold":true,"alignment":"left"}}
+{"kind":"shape","id":"sh/6ls36l0j","slideIndex":0,"position":{"left":78,"top":409,"width":335,"height":1},"geometry":"rect","fillColor":"#D5E2EC","lineWidth":0}
+{"kind":"textbox","id":"sh/7mlkzq14","slideIndex":0,"position":{"left":78,"top":440,"width":335,"height":135},"text":"连接企业授权数据集与知识内容\n以自然语言查询与探索数据\n提供数据解释与报告生成","geometry":"rect","lineWidth":0,"style":{"fontSize":22,"typeface":"Microsoft YaHei","color":"#17354B","alignment":"left"}}
+{"kind":"textbox","id":"sh/grulcfil","slideIndex":0,"position":{"left":78,"top":595,"width":335,"height":42},"text":"数据与知识需结合业务配置","geometry":"rect","lineWidth":0,"style":{"fontSize":20,"typeface":"Microsoft YaHei","color":"#668094","alignment":"left"}}
+{"kind":"textbox","id":"sh/hs3250j6","slideIndex":0,"position":{"left":470,"top":260,"width":335,"height":44},"text":"替代与补充","geometry":"rect","lineWidth":0,"style":{"fontSize":29,"typeface":"Microsoft YaHei","color":"#1260AA","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/hg3yd47q","slideIndex":0,"position":{"left":470,"top":326,"width":335,"height":68},"text":"承接临时查询，补充现有 BI","geometry":"rect","lineWidth":0,"style":{"fontSize":22,"typeface":"Microsoft YaHei","color":"#17354B","bold":true,"alignment":"left"}}
+{"kind":"shape","id":"sh/gfuxkzq5","slideIndex":0,"position":{"left":470,"top":409,"width":335,"height":1},"geometry":"rect","fillColor":"#D5E2EC","lineWidth":0}
+{"kind":"textbox","id":"sh/velgbup0","slideIndex":0,"position":{"left":470,"top":440,"width":335,"height":135},"text":"替代部分重复人工取数\n补充探索分析与多轮追问\n保留数仓、主数据与固定报表","geometry":"rect","lineWidth":0,"style":{"fontSize":22,"typeface":"Microsoft YaHei","color":"#17354B","alignment":"left"}}
+{"kind":"textbox","id":"sh/udcfip8f","slideIndex":0,"position":{"left":470,"top":595,"width":335,"height":42},"text":"复用客户已有数据体系","geometry":"rect","lineWidth":0,"style":{"fontSize":20,"typeface":"Microsoft YaHei","color":"#668094","alignment":"left"}}
+{"kind":"textbox","id":"sh/5knyh472","slideIndex":0,"position":{"left":862,"top":260,"width":335,"height":44},"text":"差异化方向","geometry":"rect","lineWidth":0,"style":{"fontSize":29,"typeface":"Microsoft YaHei","color":"#1260AA","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/4juxoz6h","slideIndex":0,"position":{"left":862,"top":326,"width":335,"height":68},"text":"面向企业部署与治理需求","geometry":"rect","lineWidth":0,"style":{"fontSize":22,"typeface":"Microsoft YaHei","color":"#17354B","bold":true,"alignment":"left"}}
+{"kind":"shape","id":"sh/3ilgfupw","slideIndex":0,"position":{"left":862,"top":409,"width":335,"height":1},"geometry":"rect","fillColor":"#D5E2EC","lineWidth":0}
+{"kind":"textbox","id":"sh/ihcfm9ob","slideIndex":0,"position":{"left":862,"top":440,"width":335,"height":135},"text":"私有化部署，数据不出域\n集团级部署及权限治理\n集成既有平台，配置行业指标包","geometry":"rect","lineWidth":0,"style":{"fontSize":22,"typeface":"Microsoft YaHei","color":"#17354B","alignment":"left"}}
+{"kind":"textbox","id":"sh/lojy5k7i","slideIndex":0,"position":{"left":862,"top":595,"width":335,"height":42},"text":"按现场架构确定集成范围","geometry":"rect","lineWidth":0,"style":{"fontSize":20,"typeface":"Microsoft YaHei","color":"#668094","alignment":"left"}}
+{"kind":"shape","id":"sh/knaxcfqd","slideIndex":0,"position":{"left":441,"top":258,"width":1,"height":370},"geometry":"rect","fillColor":"#D5E2EC","lineWidth":0}
+{"kind":"shape","id":"sh/crexsfyt","slideIndex":0,"position":{"left":833,"top":258,"width":1,"height":370},"geometry":"rect","fillColor":"#D5E2EC","lineWidth":0}
+{"kind":"textbox","id":"sh/dsnylkfe","slideIndex":0,"position":{"left":78,"top":660,"width":1080,"height":28},"text":"长安项目：与既有数据平台集成。数据集、指标口径和知识配置需结合客户环境共建。","geometry":"rect","lineWidth":0,"style":{"fontSize":17,"typeface":"Microsoft YaHei","color":"#668094","alignment":"left"}}
+{"kind":"notes","id":"nt/e7adbb","slideIndex":0,"text":""}

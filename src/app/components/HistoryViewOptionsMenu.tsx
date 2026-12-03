@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Archive, ArchiveX, Check, ChevronsUpDown, Clock3, FolderClosed, FolderTree, List, MessageCircle, SlidersHorizontal } from 'lucide-react';
+import { Archive, ArchiveX, Check, ChevronsUpDown, Clock3, Ellipsis, FolderClosed, FolderTree, List, MessageCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HistoryViewOptions } from '../utils/historyViewOptions';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 type Props = {
   open: boolean;
@@ -37,18 +38,23 @@ export function HistoryViewOptionsMenu({ open, onOpenChange, options, onChange }
 
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label="视图选项"
-          title="视图选项"
-          className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-transparent text-[#86909c] transition-colors hover:text-[#4e5969] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20"
-        >
-          <SlidersHorizontal aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={1.8} />
-        </button>
-      </DropdownMenuTrigger>
+      <Tooltip delayDuration={400}>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="视图与排列"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] transition-colors hover:bg-[#eceeef] hover:text-[#1d2129] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 ${open ? 'bg-[#eceeef] text-[#1d2129]' : options.filter !== 'all' ? 'text-[#165dff]' : 'text-[#4e5969]'}`}
+            >
+              <Ellipsis aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+            </button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        {!open && <TooltipContent side="top" sideOffset={8}>视图与排列</TooltipContent>}
+      </Tooltip>
       <DropdownMenuContent
         align="end"
+        alignOffset={-36}
         sideOffset={8}
         collisionPadding={12}
         hideWhenDetached
@@ -57,8 +63,8 @@ export function HistoryViewOptionsMenu({ open, onOpenChange, options, onChange }
       >
         <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-normal text-[#86909c]">分组方式</DropdownMenuLabel>
         <div role="group" aria-label="分组方式">
-          {option('按工作区', FolderClosed, options.grouping === 'workspace', { grouping: 'workspace' })}
-          {option('按工作区树', FolderTree, options.grouping === 'tree', { grouping: 'tree' })}
+          {option('按分组', FolderClosed, options.grouping === 'workspace', { grouping: 'workspace' })}
+          {option('按分组树', FolderTree, options.grouping === 'tree', { grouping: 'tree' })}
           {option('单列表', List, options.grouping === 'list', { grouping: 'list' })}
         </div>
         <DropdownMenuSeparator className="mx-2.5 my-1.5 bg-[#e5e6eb]" />
@@ -68,8 +74,8 @@ export function HistoryViewOptionsMenu({ open, onOpenChange, options, onChange }
           {option('最近更新', Clock3, options.sort === 'recent', { sort: 'recent' })}
         </div>
         <DropdownMenuSeparator className="mx-2.5 my-1.5 bg-[#e5e6eb]" />
-        <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-normal text-[#86909c]">筛选会话</DropdownMenuLabel>
-        <div role="group" aria-label="筛选会话">
+        <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-normal text-[#86909c]">筛选对话</DropdownMenuLabel>
+        <div role="group" aria-label="筛选对话">
           {option('隐藏已归档', ArchiveX, options.filter === 'all', { filter: 'all' })}
           {option('全部对话（显示已归档）', MessageCircle, options.filter === 'all-with-archived', { filter: 'all-with-archived' })}
           {option('仅显示已归档', Archive, options.filter === 'archived', { filter: 'archived' })}

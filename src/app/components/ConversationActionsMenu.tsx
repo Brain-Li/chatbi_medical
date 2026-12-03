@@ -36,7 +36,7 @@ export function ConversationActionsMenu({ conversation, onPin, onRename, onFork,
     >
       <DropdownMenuItem onSelect={onPin} className={itemClass}>
         {conversation.isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" className="rotate-[30deg]" />}
-        {conversation.isPinned ? '取消置顶' : '置顶会话'}
+        {conversation.isPinned ? '取消置顶' : '置顶对话'}
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={onRename} aria-keyshortcuts="Control+Alt+G" className={itemClass}>
         <SquarePen aria-hidden="true" />
@@ -45,7 +45,7 @@ export function ConversationActionsMenu({ conversation, onPin, onRename, onFork,
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={onFork} aria-keyshortcuts="Control+Alt+F" className={itemClass}>
         <GitFork aria-hidden="true" className="rotate-90" />
-        分叉会话
+        分叉对话
         <DropdownMenuShortcut className={shortcutClass}>Ctrl + Alt + F</DropdownMenuShortcut>
       </DropdownMenuItem>
       <DropdownMenuSeparator className="mx-2.5 my-1.5 bg-[#e5e6eb]" />
@@ -56,7 +56,7 @@ export function ConversationActionsMenu({ conversation, onPin, onRename, onFork,
       <DropdownMenuSeparator className="mx-2.5 my-1.5 bg-[#e5e6eb]" />
       <DropdownMenuItem onSelect={onArchive} aria-keyshortcuts="Control+Shift+A" className={itemClass}>
         {conversation.isArchived ? <ArchiveRestore aria-hidden="true" /> : <Archive aria-hidden="true" />}
-        {conversation.isArchived ? '取消归档' : '归档会话'}
+        {conversation.isArchived ? '取消归档' : '归档对话'}
         <DropdownMenuShortcut className={shortcutClass}>Ctrl + Shift + A</DropdownMenuShortcut>
       </DropdownMenuItem>
     </DropdownMenuContent>

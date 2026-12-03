@@ -16,3 +16,4 @@ export async function showWorkspaceFolder(directory: FileSystemDirectoryHandle) 
     toast.error('无法显示文件夹，请重新选择原文件夹');
   }
 }
+

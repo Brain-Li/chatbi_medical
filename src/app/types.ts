@@ -9,6 +9,7 @@ export interface WorkspaceAutoSubmitPayload {
   nonce?: string;
   deepAnalysisEnabled?: boolean;
   reportTemplateId?: string;
+  reportTemplateName?: string;
   manualSkillIds?: string[];
   userMessageContent?: string;
   forceNewConversation?: boolean;
@@ -608,6 +609,7 @@ export interface Message {
   visibleDeepAnalysisTextLength?: number;
   analysisSteps?: string[];
   matchedReportTemplateName?: string;
+  selectedReportTemplateName?: string;
   reportTemplateUsage?: ReportTemplateUsage;
   analysisSummary?: string;
   skillTrace?: SkillTrace[];

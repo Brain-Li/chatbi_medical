@@ -1,31 +1,44 @@
-import { useRef, useState, type RefObject } from 'react';
-import { CircleDashed, DatabaseZap, Download, FilePenLine, Paperclip, Plus, Send, Target } from 'lucide-react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
+import { ArrowLeft, DatabaseZap, FileText, Paperclip, Plus, Search, X } from 'lucide-react';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './ui/popover';
+import type { ReportTemplate } from '../types';
 
-export type ComposerAction = 'file' | 'goal' | 'plan' | 'feedback' | 'compact' | 'model' | 'export';
+export type ComposerAction = 'file' | 'model';
 
 const groups = [
   { label: '添加', items: [
     { id: 'file', label: '文件', icon: Paperclip, description: '' },
-    { id: 'goal', label: '目标', icon: Target, description: '设置或查看长期任务目标' },
-    { id: 'plan', label: '计划', icon: FilePenLine, description: '进入或退出计划模式' },
-    { id: 'feedback', label: '反馈', icon: Send, description: '发送关于当前会话的反馈' },
   ] },
   { label: '指令', items: [
-    { id: 'compact', label: '压缩', icon: CircleDashed, description: '压缩以上对话内容' },
     { id: 'model', label: '模型', icon: DatabaseZap, description: '查看和管理可用模型' },
-    { id: 'export', label: '下载日志', icon: Download, description: '将当前会话内容导出为 ZIP' },
   ] },
 ] as const;
 
-export function ComposerActionsMenu({ anchorRef, onAction }: {
+export function ComposerActionsMenu({ anchorRef, onAction, templates = [], selectedTemplateId, onSelectTemplate, onClearTemplate }: {
   anchorRef: RefObject<HTMLDivElement | null>;
   onAction: (action: ComposerAction) => void;
+  templates?: ReportTemplate[];
+  selectedTemplateId?: string | null;
+  onSelectTemplate?: (templateId: string) => void;
+  onClearTemplate?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [templateQuery, setTemplateQuery] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId && template.status === 'published');
+  const filteredTemplates = useMemo(() => templates
+    .filter((template) => template.status === 'published')
+    .filter((template) => template.name.toLocaleLowerCase('zh-CN').includes(templateQuery.trim().toLocaleLowerCase('zh-CN'))), [templateQuery, templates]);
+  const closeMenu = () => {
+    setOpen(false);
+    setShowTemplates(false);
+    setTemplateQuery('');
+  };
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <Popover open={open} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) { setShowTemplates(false); setTemplateQuery(''); } }}>
       <PopoverAnchor virtualRef={anchorRef as RefObject<HTMLDivElement>} />
       <PopoverTrigger asChild>
         <button
@@ -63,35 +76,70 @@ export function ComposerActionsMenu({ anchorRef, onAction }: {
             buttons[index]?.focus();
           }}
         >
-          {groups.map((group) => (
+          {showTemplates ? (
+            <div role="group" aria-label="选择报告模板" className="p-1">
+              <div className="mb-1 flex items-center gap-2 px-1 py-1">
+                <button type="button" aria-label="返回更多功能" onClick={() => { setShowTemplates(false); setTemplateQuery(''); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#4e5969] hover:bg-[#eceeef] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/25">
+                  <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                </button>
+                <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg bg-[#f2f3f5] px-2.5 text-[#86909c] focus-within:ring-2 focus-within:ring-[#165dff]/20">
+                  <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <input ref={searchRef} value={templateQuery} onChange={(event) => setTemplateQuery(event.target.value)} placeholder="搜索报告模板" aria-label="搜索报告模板" className="min-w-0 flex-1 bg-transparent text-sm text-[#1d2129] outline-none placeholder:text-[#86909c]" />
+                </label>
+              </div>
+              <div className="max-h-64 overflow-y-auto">
+                {filteredTemplates.map((template) => (
+                  <button key={template.id} type="button" role="menuitemradio" aria-checked={template.id === selectedTemplate?.id} onClick={() => { onSelectTemplate?.(template.id); closeMenu(); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-[#1d2129] hover:bg-[#eceeef] focus-visible:bg-[#eceeef] focus-visible:outline-none">
+                    <FileText aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#4e5969]" strokeWidth={1.6} />
+                    <span className="min-w-0 flex-1 truncate">{template.name}</span>
+                    {template.id === selectedTemplate?.id && <span aria-label="已选择" className="text-[#165dff]">✓</span>}
+                  </button>
+                ))}
+                {filteredTemplates.length === 0 && <p className="px-3 py-6 text-center text-xs text-[#86909c]">未找到已发布的报告模板</p>}
+              </div>
+            </div>
+          ) : groups.map((group) => (
             <div key={group.label} role="group" aria-label={group.label}>
               <p className="px-3 pb-1.5 pt-2 text-xs font-normal leading-5 text-[#86909c]">{group.label}</p>
               {group.items.map(({ id, label, icon: Icon, description }) => {
-                const disabled = id === 'compact' || id === 'export' || id === 'feedback';
-                const muted = id === 'compact' || id === 'export';
                 return (
                   <button
                     key={id}
                     type="button"
                     role="menuitem"
-                    disabled={disabled}
-                    title={disabled ? '开始会话后可用' : undefined}
                     onClick={() => {
                       setOpen(false);
                       onAction(id);
                     }}
-                    className={`flex min-h-10 w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-sm text-[#1d2129] transition-colors hover:bg-[#eceeef] focus-visible:bg-[#eceeef] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-100 ${muted ? 'disabled:text-[#a8adb5] disabled:hover:bg-transparent' : ''}`}
+                    className="flex min-h-10 w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-sm text-[#1d2129] transition-colors hover:bg-[#eceeef] focus-visible:bg-[#eceeef] focus-visible:outline-none"
                   >
                     <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
                     <span className="shrink-0">{label}</span>
-                    {description && <span className={`ml-auto min-w-0 pl-3 text-right text-[13px] leading-5 max-sm:text-xs ${muted ? 'text-[#86909c]' : 'text-[#6b7280]'}`}>{description}</span>}
+                    {description && <span className="ml-auto min-w-0 pl-3 text-right text-[13px] leading-5 text-[#6b7280] max-sm:text-xs">{description}</span>}
                   </button>
                 );
               })}
+              {group.label === '添加' && onSelectTemplate && (
+                <button type="button" role="menuitem" onClick={() => { setShowTemplates(true); window.setTimeout(() => searchRef.current?.focus(), 0); }} className="flex min-h-10 w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-sm text-[#1d2129] transition-colors hover:bg-[#eceeef] focus-visible:bg-[#eceeef] focus-visible:outline-none">
+                  <FileText aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+                  <span>报告模板</span>
+                  {selectedTemplate && <span className="ml-auto max-w-[55%] truncate text-xs text-[#6b7280]">{selectedTemplate.name}</span>}
+                </button>
+              )}
             </div>
           ))}
         </div>
       </PopoverContent>
     </Popover>
+    {selectedTemplate && (
+      <span className="inline-flex h-8 max-w-[240px] min-w-0 items-center gap-1 rounded-lg border border-[#d9e5ff] bg-[#f2f6ff] pl-2.5 pr-1 text-xs text-[#365f9d]" title={selectedTemplate.name}>
+        <FileText aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{selectedTemplate.name}</span>
+        <button type="button" aria-label={`移除模板：${selectedTemplate.name}`} onClick={onClearTemplate} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#6b7280] hover:bg-white hover:text-[#1d2129] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/25">
+          <X aria-hidden="true" className="h-3.5 w-3.5" />
+        </button>
+      </span>
+    )}
+    </div>
   );
 }

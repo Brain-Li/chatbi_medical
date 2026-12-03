@@ -55,3 +55,4 @@ describe('compact analysis process presentation', () => {
     expect(getProcessRecords(withProcess({ steps: [{ id: 'generate-query', title: '执行查询语句', status: 'running' }] }))[0].title).toBe('生成查询语句');
   });
 });
+

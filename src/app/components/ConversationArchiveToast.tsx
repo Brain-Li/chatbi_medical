@@ -16,10 +16,10 @@ export function ConversationArchiveToast({ onUndo, onShowArchived }: Conversatio
     >
       <CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[#19c15f]" strokeWidth={1.8} />
       <div>
-        会话已归档，可
+        对话已归档，可
         <button type="button" onClick={onUndo} className={actionClassName}>撤销</button>
         或
-        <button type="button" onClick={onShowArchived} className={actionClassName}>筛选已归档会话</button>
+        <button type="button" onClick={onShowArchived} className={actionClassName}>筛选已归档对话</button>
       </div>
     </div>
   );

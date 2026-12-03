@@ -2,6 +2,10 @@ export const WORKSPACE_STORAGE_KEY = 'chatbi-medical-workspaces-v1';
 export const WORKSPACE_CREATED_AT_STORAGE_KEY = 'chatbi-medical-workspace-created-at-v1';
 export const DEFAULT_WORKSPACE_NAME = '默认工作区';
 
+export function getWorkspaceDisplayName(name: string) {
+  return name === DEFAULT_WORKSPACE_NAME ? '默认分组' : name;
+}
+
 export const DEFAULT_WORKSPACES = [
   '【13】智能问数标品',
   '06 富通',

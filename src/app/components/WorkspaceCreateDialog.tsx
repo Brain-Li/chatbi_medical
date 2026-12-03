@@ -15,9 +15,10 @@ type WorkspaceCreateDialogProps = {
   onCreated: (name: string) => string | void;
   initialName?: string;
   mode?: 'create' | 'rename';
+  dialogContainer?: HTMLElement | null;
 };
 
-const maxLengthError = '工作区名称最多20个字';
+const maxLengthError = '分组名称最多20个字';
 
 export function WorkspaceCreateDialog({
   open,
@@ -26,6 +27,7 @@ export function WorkspaceCreateDialog({
   onCreated,
   initialName,
   mode = 'create',
+  dialogContainer,
 }: WorkspaceCreateDialogProps) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -41,7 +43,7 @@ export function WorkspaceCreateDialog({
     event.preventDefault();
     const name = draft.trim();
     if (!name) {
-      setError('请输入工作区名称');
+      setError('请输入分组名称');
       return;
     }
     if (draft.length > 20) {
@@ -51,7 +53,7 @@ export function WorkspaceCreateDialog({
 
     const duplicateName = workspaceNames.find((workspace) => workspace !== initialName && workspace.toLowerCase() === name.toLowerCase());
     if (duplicateName) {
-      setError(`已存在名为“${duplicateName}”的工作区。`);
+      setError(`已存在名为“${duplicateName}”的分组。`);
       return;
     }
 
@@ -67,14 +69,18 @@ export function WorkspaceCreateDialog({
   const hasLengthError = overLimit || error === maxLengthError;
   const visibleError = hasLengthError ? maxLengthError : error;
   const canSave = draft.trim().length > 0 && !overLimit;
-  const title = mode === 'rename' ? '重命名工作区' : '新建工作区';
+  const title = mode === 'rename' ? '重命名分组' : '新建分组';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[520px] gap-0 overflow-hidden rounded-[16px] border-0 bg-white p-0 font-['PingFang_SC','Microsoft_YaHei',sans-serif] shadow-[0_16px_48px_rgba(29,33,41,0.18)]">
+      <DialogContent
+        portalContainer={dialogContainer}
+        overlayClassName={dialogContainer ? 'absolute inset-0' : undefined}
+        className={`max-w-[520px] gap-0 overflow-hidden rounded-[16px] border-0 bg-white p-0 font-['PingFang_SC','Microsoft_YaHei',sans-serif] shadow-[0_16px_48px_rgba(29,33,41,0.18)] ${dialogContainer ? 'absolute left-1/2 top-1/2 w-[calc(100%-24px)] -translate-x-1/2 -translate-y-1/2' : ''}`}
+      >
         <DialogHeader className="border-b border-[#e5e6eb] px-6 pb-5 pt-5 pr-14 text-left">
           <DialogTitle className="font-['Login_Figma_Sans','PingFang_SC','Microsoft_YaHei',sans-serif] text-[20px] font-medium leading-7 text-[#1d2129]">{title}</DialogTitle>
-          <DialogDescription className="sr-only">请输入不超过20个字且不重复的工作区名称。</DialogDescription>
+          <DialogDescription className="sr-only">请输入不超过20个字且不重复的分组名称。</DialogDescription>
         </DialogHeader>
         <form className="flex flex-col gap-5 px-6 py-5" onSubmit={handleSubmit}>
           <div className="flex flex-col gap-2">
@@ -91,8 +97,8 @@ export function WorkspaceCreateDialog({
                     setError('');
                   }
                 }}
-                placeholder="请输入工作区名称"
-                aria-label="工作区名称"
+                placeholder="请输入分组名称"
+                aria-label="分组名称"
                 aria-invalid={Boolean(visibleError)}
                 className={`h-10 w-full rounded-[12px] border bg-white px-3 pr-14 text-[14px] leading-[22px] tracking-[0.15px] text-[#1d2129] outline-none placeholder:text-[#86909c] focus:border-[#165dff] focus:ring-2 focus:ring-[#165dff]/10 ${visibleError ? 'border-[#f53f3f] focus:border-[#f53f3f]' : 'border-[#e5e6eb]'}`}
               />

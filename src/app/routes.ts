@@ -12,6 +12,7 @@ import TemplatesPage from './pages/TemplatesPage';
 import KnowledgePage from './pages/KnowledgePage';
 import KnowledgeOverviewPage from './pages/KnowledgeOverviewPage';
 import AutomationsPage from './pages/AutomationsPage';
+import EmbeddedAssistantPage from './pages/EmbeddedAssistantPage';
 
 function requireLogin() {
   if (hasDemoAuthSession()) {
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: LoginPage },
       { path: 'home', Component: HomePage, loader: requireLogin },
+      { path: 'assistant/embed', Component: EmbeddedAssistantPage, loader: requireLogin },
       { path: 'automations', Component: AutomationsPage, loader: requireLogin },
       { path: 'knowledge', Component: KnowledgeOverviewPage, loader: requireLogin },
       { path: 'knowledge/:libraryId', Component: KnowledgePage, loader: requireLogin },
