@@ -6,7 +6,7 @@ import homeSmile2FillActive from '../../assets/figma-home/home-smile-2-fill-acti
 import homeSmile2Line from '../../assets/figma-home/home-smile-2-line.svg';
 import settingsFill from '../../assets/figma-home/settings-fill.svg';
 import settingsLine from '../../assets/figma-home/settings-line.svg';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Cable, LibraryBig } from 'lucide-react';
 
 type NavItem = {
   label: string;
@@ -44,6 +44,18 @@ const navItems: NavItem[] = [
     isActive: (pathname) => pathname === '/templates' || pathname.startsWith('/templates/'),
   },
   {
+    label: '语义资产',
+    path: '/semantic-assets',
+    icon: '',
+    isActive: (pathname) => pathname === '/semantic-assets',
+  },
+  {
+    label: '平台接入',
+    path: '/platform-access',
+    icon: '',
+    isActive: (pathname) => pathname === '/platform-access',
+  },
+  {
     label: '配置中心',
     path: '/settings',
     icon: settingsLine,
@@ -70,7 +82,10 @@ export function PrimaryIconNav() {
               active ? 'bg-white' : ''
             }`}
           >
-            {item.label === '知识库' ? <BookOpen aria-hidden="true" className={`h-5 w-5 ${active ? 'text-[#165dff]' : 'text-[#4e5969]'}`} /> : <img aria-hidden="true" className="h-6 w-6" src={active ? item.activeIcon ?? item.icon : item.icon} alt="" />}
+            {item.path === '/knowledge' ? <BookOpen aria-hidden="true" className={`h-5 w-5 ${active ? 'text-[#165dff]' : 'text-[#4e5969]'}`} />
+              : item.path === '/semantic-assets' ? <LibraryBig aria-hidden="true" className={`h-6 w-6 ${active ? 'text-[#1d2129]' : 'text-[#4e5969]'}`} />
+              : item.path === '/platform-access' ? <Cable aria-hidden="true" className={`h-6 w-6 ${active ? 'text-[#1d2129]' : 'text-[#4e5969]'}`} />
+              : <img aria-hidden="true" className="h-6 w-6" src={active ? item.activeIcon ?? item.icon : item.icon} alt="" />}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 flex -translate-y-1/2 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

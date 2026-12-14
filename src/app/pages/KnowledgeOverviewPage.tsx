@@ -32,7 +32,7 @@ export default function KnowledgeOverviewPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [savingStatusIds, setSavingStatusIds] = useState<string[]>([]);
-  const listScrollRef = useRef<HTMLElement>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -126,11 +126,15 @@ export default function KnowledgeOverviewPage() {
             <input ref={searchRef} aria-label="搜索知识库" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识库" className="min-w-0 flex-1 bg-transparent text-sm text-[#1d2129] outline-none placeholder:text-[#86909c]" />
             {query && <button type="button" aria-label="清除搜索" onClick={() => setQuery('')}><X className="size-4" /></button>}
           </label>
-          {data?.session.canManage && <button type="button" onClick={openNew} className={primaryButton}><Plus className="size-4" />新建知识库</button>}
+          {data?.session.canManage && (
+            <button type="button" onClick={openNew} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#e5e6eb] bg-white px-3.5 text-[14px] font-normal leading-[22px] text-[#1d2129] transition-colors hover:bg-[#f7f8fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20">
+              <Plus aria-hidden="true" className="size-4" />新建知识库
+            </button>
+          )}
         </div>
       </header>
-      <main ref={listScrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
-        <div className="mx-auto max-w-[1440px]">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col px-4 pt-5 md:px-[22px]">
+        <div className="flex min-h-0 w-full flex-1 flex-col">
           {loadError ? (
             <div role="alert" className="py-16 text-center text-sm text-[#4e5969]">
               {loadError}
@@ -139,49 +143,49 @@ export default function KnowledgeOverviewPage() {
           ) : !data ? (
             <div role="status" className="py-16 text-center text-sm text-[#4e5969]">正在加载知识库…</div>
           ) : libraries.length ? (
-            <div role="region" aria-label="知识库管理列表" tabIndex={0} className="overflow-x-auto rounded-lg border border-[#e5e6eb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#165dff]">
-              <table className="w-full min-w-[820px] table-fixed text-left text-sm">
+            <div ref={listScrollRef} role="region" aria-label="知识库管理列表" tabIndex={0} className="min-h-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#165dff]">
+              <table className="w-full min-w-[820px] table-fixed border-separate border-spacing-x-0 border-spacing-y-2 text-left text-[14px] leading-[22px]">
                 <colgroup>
                   <col /><col /><col className="w-40" /><col className="w-20" />
                   <col className="w-28" /><col className="w-24" /><col className="w-40" />
                 </colgroup>
-                <thead className="bg-[#f7f8fa] text-[#4e5969]">
+                <thead className="sticky top-0 z-10 bg-[#f7f8fa] leading-6 text-[#4e5969] [&_th]:border-b [&_th]:border-[#e5e6eb]">
                   <tr>
-                    <th scope="col" className="px-3 py-3 font-medium">知识库名称</th>
-                    <th scope="col" className="px-3 py-3 font-medium">描述</th>
-                    <th scope="col" aria-sort="descending" className="px-3 py-3 font-medium">创建时间</th>
-                    <th scope="col" className="px-3 py-3 font-medium">创建人</th>
-                    <th scope="col" className="px-3 py-3 font-medium">可见范围</th>
+                    <th scope="col" className="px-4 py-3 font-medium">知识库名称</th>
+                    <th scope="col" className="px-4 py-3 font-medium">描述</th>
+                    <th scope="col" aria-sort="descending" className="px-4 py-3 font-medium">创建时间</th>
+                    <th scope="col" className="px-4 py-3 font-medium">创建人</th>
+                    <th scope="col" className="px-4 py-3 font-medium">可见范围</th>
                     <th scope="col" className="px-2 py-3 font-medium">状态</th>
                     <th scope="col" className="sticky right-0 bg-[#f7f8fa] px-3 py-3 text-center font-medium">操作</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="[&_tr>*]:border-b [&_tr>*]:border-[#e5e6eb] [&_tr>*]:py-3">
                   {pageLibraries.map((library) => {
                     const link = getLibraryLink(library.id);
                     const timestamp = createdTime(library);
                     const enabled = library.status !== 'disabled';
                     const savingStatus = savingStatusIds.includes(library.id);
                     return (
-                      <tr key={library.id} className="group border-t border-[#e5e6eb] hover:bg-[#fafbfc] focus-within:bg-[#fafbfc]">
-                        <th scope="row" className="px-3 py-2 font-medium">
+                      <tr key={library.id} className="group h-[72px] bg-white align-middle transition-colors hover:bg-[#f7f8fa] focus-within:bg-[#f7f8fa]">
+                        <th scope="row" className="px-4 text-[16px] font-medium leading-6">
                           <Link to={link} title={library.name} className="block truncate rounded-sm text-[#165dff] underline decoration-transparent underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#165dff]">{library.name}</Link>
                         </th>
-                        <td className="px-3 py-2 text-[#4e5969]"><span className="block truncate" title={library.description || undefined}>{library.description || '—'}</span></td>
-                        <td className="whitespace-nowrap px-3 py-2 text-[#4e5969] tabular-nums">
+                        <td className="px-4 text-[#4e5969]"><span className="block truncate" title={library.description || undefined}>{library.description || '—'}</span></td>
+                        <td className="whitespace-nowrap px-4 text-[#4e5969] tabular-nums">
                           {timestamp ? <time dateTime={library.createdAt}>{createdAtFormat.format(timestamp).replaceAll('/', '-')}</time> : '—'}
                         </td>
-                        <td className="px-3 py-2 text-[#4e5969]"><span className="block truncate">{library.createdBy || '—'}</span></td>
-                        <td className="px-3 py-2">
+                        <td className="px-4 text-[#4e5969]"><span className="block truncate">{library.createdBy || '—'}</span></td>
+                        <td className="px-4">
                           <span title={knowledgeVisibilityLabels[library.visibility].label} className={'inline-flex whitespace-nowrap rounded px-2 py-1 text-xs font-medium ' + (library.visibility === 'team' ? 'bg-[#eaf2ff] text-[#165dff]' : 'bg-[#f2f3f5] text-[#4e5969]')}>{knowledgeVisibilityLabels[library.visibility].shortLabel}</span>
                         </td>
-                        <td className="px-2 py-2">
+                        <td className="px-2">
                           <div className="flex items-center" title={library.canEdit ? undefined : '无权修改状态'}>
                             <Switch aria-label={'知识库状态：' + library.name} checked={enabled} disabled={!library.canEdit || savingStatus} onCheckedChange={(checked) => void changeStatus(library, checked)} className="data-[state=checked]:bg-[#165dff] motion-reduce:transition-none" />
                             <span aria-live="polite" className="sr-only">{savingStatus ? '保存中' : enabled ? '已启用' : '已停用'}</span>
                           </div>
                         </td>
-                        <td className="sticky right-0 bg-white px-2 py-2 group-focus-within:bg-[#fafbfc] group-hover:bg-[#fafbfc]">
+                        <td className="sticky right-0 bg-white px-2 transition-colors group-focus-within:bg-[#f7f8fa] group-hover:bg-[#f7f8fa]">
                           <div className="flex items-center justify-center gap-0.5">
                             <Link to={link} aria-label={'管理知识库：' + library.name} className={rowAction + ' font-medium text-[#165dff] hover:bg-[#eaf2ff]'}>管理<ChevronRight className="size-3.5" aria-hidden="true" /></Link>
                             {library.canEdit && <button type="button" aria-label={'编辑知识库：' + library.name} disabled={savingStatus} onClick={() => setEditor({ library })} className={rowAction + ' text-[#4e5969] enabled:hover:bg-[#f2f3f5] disabled:opacity-50'}>编辑</button>}
@@ -206,7 +210,7 @@ export default function KnowledgeOverviewPage() {
             </div>
           )}
           {!loadError && libraries.length > 0 && (
-            <KnowledgeListPagination label="知识库列表分页" className="sticky bottom-0 z-10" count={libraries.length} pageSize={pageSize} page={page} totalPages={totalPages} onPageChange={changePage} onPageSizeChange={changePageSize} />
+            <KnowledgeListPagination label="知识库列表分页" count={libraries.length} pageSize={pageSize} page={page} totalPages={totalPages} onPageChange={changePage} onPageSizeChange={changePageSize} />
           )}
         </div>
       </main>

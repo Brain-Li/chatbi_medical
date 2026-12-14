@@ -2,6 +2,32 @@
 @import './tailwind.css';
 @import './theme.css';
 
+.toaster [data-sonner-toast].automation-status-toast {
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin-inline: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 4px 16px rgb(29 33 41 / 10%);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+@media (max-width: 600px) {
+  .toaster [data-sonner-toast].automation-status-toast {
+    /* Sonner offsets its full-width toaster from the viewport edge on mobile. */
+    inset-inline-end: calc(var(--mobile-offset-left) * 2);
+  }
+}
+
 * {
   scrollbar-color: #d6dbe3 transparent;
   scrollbar-width: thin;

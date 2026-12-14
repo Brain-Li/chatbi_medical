@@ -19,11 +19,11 @@
 
 当前项目是 Vite/React 静态前端：Nginx 直接托管 `dist` 文件，**没有独立的 Node 后端服务，也不需要 systemd 服务**。
 
-The workspace knowledge library adds a local-only development API. Start both processes in separate terminals with `npm run dev` and `npm run dev:knowledge-api`. The API binds to `127.0.0.1:4174`, and Vite proxies `/api/knowledge` to it. Local files and metadata are stored under `data/knowledge/` and are ignored by Git.
+知识库页面使用浏览器本地演示数据，只需运行 `npm run dev`，静态部署也无需启动知识库 API。首次访问显示三条示例知识库；新建、编辑、启停、删除结果保存在当前浏览器的 `localStorage`（`chatbi-medical-knowledge-demo-v1`），已有数据会继续使用。
 
-Knowledge bases are independent of analysis workspaces. Existing files remain in the default team library. The local API checks each library's visibility and assigned usernames for listing, searching, and accessing its files.
+文件信息保存在本地；小型 TXT/Markdown 文件同时保留文本内容，其他文件内容仅在当前页面会话中可用。知识库的可见范围和操作权限用于演示，不代表真实认证、文件存储或解析索引能力。
 
-**Do not deploy this demo API as the production knowledge service.** Its `X-Demo-User` and `X-Demo-User-Encoded` headers are not authentication, and the account form does not provide a real member directory. Uploaded files are not parsed/indexed, and the static Nginx deployment does not proxy the API. Production requires trusted identity and team membership, private object storage, document parsing/indexing, and a retrieval endpoint before knowledge-backed answers or citations can be enabled.
+`server/knowledge-api.mjs` 和 `npm run dev:knowledge-api` 保留供独立开发参考，当前前端不调用该服务，也没有配置 Vite API 代理。该演示 API 的身份请求头不是真实认证，不应部署为生产知识库服务；正式接入需要可信身份与租户权限、文件存储、解析索引和检索接口。
 
 ## 2. 日常发布：本机推送代码
 

@@ -229,7 +229,7 @@ export default function Root() {
               fullScreen={isEmbeddedAssistantFullscreen}
             />
           ) : null}
-          <main className={`relative min-h-0 min-w-0 flex-1 overflow-hidden ${isEmbeddedAssistantFullscreen ? 'bg-white' : `rounded-tl-[20px] rounded-tr-[20px] ${isWorkspacePage ? 'bg-transparent pb-0' : 'bg-white pb-[34px]'}`} `}>
+          <main className={`relative min-h-0 min-w-0 flex-1 overflow-hidden ${isEmbeddedAssistantFullscreen ? 'bg-white' : `rounded-tl-[20px] rounded-tr-[20px] ${isWorkspacePage ? 'bg-transparent pb-0' : location.pathname === '/platform-access' ? 'bg-white' : 'bg-white pb-[34px]'}`} `}>
             <LicenseBoundary><Outlet
               context={{
                 sidebarOpen,

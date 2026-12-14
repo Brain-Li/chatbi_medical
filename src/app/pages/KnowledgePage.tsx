@@ -299,7 +299,7 @@ function LibraryFiles({ libraryId, overview, showStatusDemo }: { libraryId: stri
             <button type="button" aria-label="刷新" title="刷新" disabled={isLoading} onClick={() => void refresh()} className={secondaryButton}>
               <RefreshCw aria-hidden="true" className={'size-4 ' + (isLoading ? 'motion-safe:animate-spin' : '')} /><span className="hidden sm:inline">刷新</span>
             </button>
-            <button type="button" disabled={!canManage} title={library && !canManage ? '没有上传权限' : `支持 ${documentExtensions} · 单文件不超过 50 MB`} onClick={() => fileInputRef.current?.click()} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-[#165dff] px-3 text-sm font-medium text-white enabled:hover:bg-[#0f4fd4] disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" disabled={!canManage} title={library && !canManage ? '没有上传权限' : `支持 ${documentExtensions} · 单文件不超过 50 MB`} onClick={() => fileInputRef.current?.click()} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#e5e6eb] bg-white px-3.5 text-[14px] font-normal leading-[22px] text-[#1d2129] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#165dff]/20 enabled:hover:bg-[#f7f8fa] disabled:cursor-not-allowed disabled:opacity-50">
               <Upload aria-hidden="true" className="size-4" />上传文件
             </button>
             <input ref={fileInputRef} type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,.txt,.md" className="hidden" onChange={(event) => { if (event.target.files) void uploadFiles(event.target.files); event.target.value = ''; }} />
@@ -318,7 +318,7 @@ function LibraryFiles({ libraryId, overview, showStatusDemo }: { libraryId: stri
           <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto" aria-label="知识库文件夹">{renderTree(null)}</nav>
         </aside>}
 
-        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col px-3 py-5 sm:px-7" onDragEnter={(event) => { event.preventDefault(); if (canManage) setIsDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDragging(false); }} onDrop={(event) => { event.preventDefault(); setIsDragging(false); if (event.dataTransfer.files.length) void uploadFiles(event.dataTransfer.files); }}>
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col px-3 pt-5 sm:px-7" onDragEnter={(event) => { event.preventDefault(); if (canManage) setIsDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDragging(false); }} onDrop={(event) => { event.preventDefault(); setIsDragging(false); if (event.dataTransfer.files.length) void uploadFiles(event.dataTransfer.files); }}>
           {(normalizedQuery || selectedFolder) && (
             <div className="mb-3 flex min-w-0 shrink-0 items-center gap-1.5 text-sm">
               {normalizedQuery ? <h2 className="font-medium">搜索结果</h2> : selectedFolder && <>
@@ -329,19 +329,19 @@ function LibraryFiles({ libraryId, overview, showStatusDemo }: { libraryId: stri
             </div>
           )}
 
-          <div ref={listScrollRef} className="@container min-h-0 overflow-y-auto rounded-lg border border-[#e5e6eb]" aria-busy={isLoading}>
-            <table aria-label="知识库文件列表" className="w-full table-fixed text-left text-sm">
-              <thead className="sticky top-0 z-10 bg-[#f7f8fa] text-[#4e5969]">
+          <div ref={listScrollRef} className="@container min-h-0 flex-1 overflow-auto" aria-busy={isLoading}>
+            <table aria-label="知识库文件列表" className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-2 text-left text-[14px] leading-[22px]">
+              <thead className="sticky top-0 z-10 bg-[#f7f8fa] leading-6 text-[#4e5969] [&_th]:border-b [&_th]:border-[#e5e6eb]">
                 <tr>
-                  <th scope="col" className="px-3 py-3 font-medium">文件名</th>
+                  <th scope="col" className="px-3 py-3 font-medium @lg:px-4">文件名</th>
                   <th scope="col" className="hidden w-16 px-2 py-3 font-medium @xl:table-cell">类型</th>
                   <th scope="col" className="hidden w-20 px-2 py-3 font-medium @xl:table-cell">大小</th>
                   <th scope="col" className="hidden w-24 px-2 py-3 font-medium @lg:table-cell">状态</th>
                   <th scope="col" aria-sort="descending" className="hidden w-40 px-2 py-3 font-medium @3xl:table-cell">上传时间</th>
-                  <th scope="col" className="w-36 px-3 py-3 text-right font-medium @lg:w-44">操作</th>
+                  <th scope="col" className="w-36 px-3 py-3 text-right font-medium @lg:w-44 @lg:px-4">操作</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="[&_tr>*]:border-b [&_tr>*]:border-[#e5e6eb] [&_tr>*]:py-3">
                 {!isLoading && pageItems.map((item) => {
                   const isFolder = item.kind === 'folder';
                   const isDemo = demoItems.includes(item);
@@ -350,18 +350,18 @@ function LibraryFiles({ libraryId, overview, showStatusDemo }: { libraryId: stri
                   const extension = fileExtension(item.name);
                   const timestamp = Date.parse(item.createdAt);
                   return (
-                    <tr key={item.id} className="border-t border-[#e5e6eb] hover:bg-[#fafbfc] focus-within:bg-[#fafbfc]" onDoubleClick={isFolder ? () => openFolder(item.id) : undefined}>
-                      <th scope="row" className="px-3 py-2 font-medium">
-                        <button type="button" title={item.name} disabled={isDemo} onClick={isDemo ? undefined : (event) => isFolder ? openFolder(item.id) : openPreview(item, event.currentTarget)} className="flex w-full min-w-0 items-center gap-2 rounded text-left text-sm enabled:hover:text-[#165dff] focus-visible:outline-[#165dff]">
+                    <tr key={item.id} className="h-[72px] bg-white align-middle transition-colors hover:bg-[#f7f8fa] focus-within:bg-[#f7f8fa]" onDoubleClick={isFolder ? () => openFolder(item.id) : undefined}>
+                      <th scope="row" className="px-3 text-[16px] font-medium leading-6 @lg:px-4">
+                        <button type="button" title={item.name} disabled={isDemo} onClick={isDemo ? undefined : (event) => isFolder ? openFolder(item.id) : openPreview(item, event.currentTarget)} className="flex w-full min-w-0 items-center gap-2 rounded text-left enabled:hover:text-[#165dff] focus-visible:outline-[#165dff]">
                           {isFolder && <span className="grid size-8 shrink-0 place-items-center rounded bg-[#fff7e8] text-[#975700]"><Folder aria-hidden="true" className="size-4" /></span>}
                           <span className="min-w-0 truncate">{item.name}{isFolder && <span className="ml-2 text-xs font-normal text-[#646a73]">{childCount(item.id)} 项</span>}</span>
                         </button>
                       </th>
-                      <td className="hidden truncate px-2 py-2 text-[#4e5969] @xl:table-cell">{isFolder ? '文件夹' : extension || '—'}</td>
-                      <td className="hidden whitespace-nowrap px-2 py-2 text-[#4e5969] tabular-nums @xl:table-cell">{isFolder ? '—' : formatSize(item.size)}</td>
-                      <td className="hidden px-2 py-2 @lg:table-cell">{isFolder ? <span className="text-[#646a73]">—</span> : <span className={'inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ' + status.style}>{status.label}</span>}</td>
-                      <td className="hidden whitespace-nowrap px-2 py-2 text-[#4e5969] tabular-nums @3xl:table-cell">{isFolder || Number.isNaN(timestamp) ? '—' : <time dateTime={item.createdAt}>{uploadedAtFormat.format(timestamp).replaceAll('/', '-')}</time>}</td>
-                      <td className="px-1 py-2 @lg:px-2">
+                      <td className="hidden truncate px-2 text-[#4e5969] @xl:table-cell">{isFolder ? '文件夹' : extension || '—'}</td>
+                      <td className="hidden whitespace-nowrap px-2 text-[#4e5969] tabular-nums @xl:table-cell">{isFolder ? '—' : formatSize(item.size)}</td>
+                      <td className="hidden px-2 @lg:table-cell">{isFolder ? <span className="text-[#646a73]">—</span> : <span className={'inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ' + status.style}>{status.label}</span>}</td>
+                      <td className="hidden whitespace-nowrap px-2 text-[#4e5969] tabular-nums @3xl:table-cell">{isFolder || Number.isNaN(timestamp) ? '—' : <time dateTime={item.createdAt}>{uploadedAtFormat.format(timestamp).replaceAll('/', '-')}</time>}</td>
+                      <td className="px-3 @lg:px-4">
                         <div className="flex items-center justify-end gap-px">
                           {!isFolder && <>
                             <button type="button" disabled={isDemo} title={'预览' + actionHint} aria-label={'预览' + actionHint} onClick={isDemo ? undefined : (event) => openPreview(item, event.currentTarget)} className={rowAction}><Eye className="size-4" /></button>
@@ -395,7 +395,7 @@ function LibraryFiles({ libraryId, overview, showStatusDemo }: { libraryId: stri
             ) : null}
           </div>
 
-          <KnowledgeListPagination label="文件列表分页" className="shrink-0" count={visibleItems.length} pageSize={pageSize} page={page} totalPages={pageCount} onPageChange={changePage} onPageSizeChange={changePageSize} />
+          <KnowledgeListPagination label="文件列表分页" count={visibleItems.length} pageSize={pageSize} page={page} totalPages={pageCount} onPageChange={changePage} onPageSizeChange={changePageSize} />
           {isDragging && canManage && <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center border-2 border-dashed border-[#165dff] bg-white/90 text-sm font-medium text-[#165dff]">拖放文件以上传</div>}
         </main>
       </div>}

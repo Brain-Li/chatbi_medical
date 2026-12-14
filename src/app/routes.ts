@@ -9,6 +9,8 @@ import ReportPreviewPage from './pages/ReportPreviewPage';
 import SystemSettings from './pages/SystemSettings';
 import AssistantEditor from './pages/AssistantEditor';
 import TemplatesPage from './pages/TemplatesPage';
+import SemanticAssetsPage from './pages/SemanticAssetsPage';
+import PlatformAccessPage from './pages/PlatformAccessPage';
 import KnowledgePage from './pages/KnowledgePage';
 import KnowledgeOverviewPage from './pages/KnowledgeOverviewPage';
 import AutomationsPage from './pages/AutomationsPage';
@@ -62,6 +64,8 @@ export const router = createBrowserRouter([
       { path: 'reports', loader: () => requireLogin() ?? redirect('/home') },
       { path: 'report-subscriptions', loader: () => requireLogin() ?? redirect('/home') },
       { path: 'templates', Component: TemplatesPage, loader: requireLogin },
+      { path: 'semantic-assets', Component: SemanticAssetsPage, loader: requireLogin },
+      { path: 'platform-access', Component: PlatformAccessPage, loader: requireLogin },
       { path: 'root-cause', loader: () => requireLogin() ?? redirect('/home') },
       { path: 'indicator', loader: () => requireLogin() ?? redirect('/settings?section=indicators') },
       {
