@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { AlarmClock, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, FileText, History, LoaderCircle, Paperclip, Pause, Pencil, Play, Plus, Search, SendHorizontal, Trash2, X, type LucideIcon } from 'lucide-react';
+import { createUuid } from '../utils/createUuid';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../components/ui/alert-dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../components/ui/command';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog';
@@ -285,8 +286,8 @@ export default function AutomationsPage() {
   const save = () => {
     if (!draft?.name.trim()) { setError('请输入自动化任务名称'); return; }
     if (!draft.content.trim()) { setError('请输入自动化任务内容'); return; }
-    const saved = { ...draft, name: draft.name.trim() };
-    setTasks((current) => draft.id ? current.map((task) => task.id === draft.id ? saved : task) : [{ ...saved, id: crypto.randomUUID() }, ...current]);
+    const saved = { ...draft, id: draft.id || createUuid(), name: draft.name.trim() };
+    setTasks((current) => draft.id ? current.map((task) => task.id === draft.id ? saved : task) : [saved, ...current]);
     setDraft(null); setError('');
   };
   const patchTask = (task: Automation, updates: Partial<Automation>) => { setTasks((current) => current.map((item) => item.id === task.id ? { ...item, ...updates } : item)); };
@@ -348,7 +349,7 @@ export default function AutomationsPage() {
       })
       : undefined;
     const conversationId = reusableConversation?.conversationId ?? createConversation('ask', task.name, undefined, task.workspace).id;
-    const runId = crypto.randomUUID();
+    const runId = createUuid();
     const timestamp = new Date(startedAt);
     appendMessages(conversationId, [
       { id: `${runId}-request`, role: 'user', kind: 'text', content: task.content || `执行「${task.name}」`, timestamp },

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, Download, Eye, FileText, Folder, FolderOpen, LoaderCircle, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { createUuid } from '../utils/createUuid';
 import { deleteKnowledgeItem, fileSizeLimitErrorMessage, getKnowledgeLibrary, readKnowledgeFile, retryKnowledgeIndex, unsupportedFileFormatMessage, updateKnowledgeItem, uploadKnowledgeFile } from '../knowledge/api';
 import { KnowledgeListPagination, PAGE_SIZES } from '../knowledge/KnowledgeListPagination';
 import type { KnowledgeItem, KnowledgeLibrary } from '../knowledge/types';
@@ -173,7 +174,7 @@ function LibraryFiles({ libraryId, overview, showStatusDemo }: { libraryId: stri
     const duplicateNames: string[] = [];
     const unsupportedFormatNames: string[] = [];
     const oversizedNames: string[] = [];
-    const pending = selectedFiles.map((file) => ({ id: crypto.randomUUID(), name: file.name, status: 'uploading' as const }));
+    const pending = selectedFiles.map((file) => ({ id: createUuid(), name: file.name, status: 'uploading' as const }));
     setPendingUploads((current) => [...pending, ...current]);
     await Promise.all(selectedFiles.map(async (file, index) => {
       const pendingId = pending[index].id;

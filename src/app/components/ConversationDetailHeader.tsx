@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Copy, Download, Ellipsis, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { createUuid } from '../utils/createUuid';
 import type { Conversation } from '../types';
 import { conversationToMarkdown, downloadSessionLog } from '../utils/conversationExport';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
@@ -71,7 +72,7 @@ export function ConversationDetailHeader({ conversation, sidebarOpen }: {
               const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
               if (!Array.isArray(saved)) throw new Error('Invalid feedback storage');
               localStorage.setItem(key, JSON.stringify([...saved, {
-                id: crypto.randomUUID(),
+                id: createUuid(),
                 conversationId: conversation.id,
                 conversationTitle: conversation.title,
                 content,

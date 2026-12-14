@@ -1,3 +1,4 @@
+import { createUuid } from '../utils/createUuid';
 import { useMemoryDraft } from '../license/hooks';
 import { guardLicense } from '../license/service';
 import { useRef, useState, type FormEvent } from 'react';
@@ -225,7 +226,7 @@ export default function ToolManagementSection({ onOpenSection }: { onOpenSection
     const name = form.name.trim();
     const code = form.code.trim();
     const parameters = form.parameters.trim();
-    const tool: Tool = { ...form, id: editingId ?? crypto.randomUUID(), name, code, description: form.description.trim(), parameters };
+    const tool: Tool = { ...form, id: editingId ?? createUuid(), name, code, description: form.description.trim(), parameters };
     if (!persist(editingId ? tools.map((item) => item.id === editingId ? tool : item) : [tool, ...tools])) return;
     setQuery('');
     setPage(1);

@@ -1,3 +1,5 @@
+import { createUuid } from '../utils/createUuid';
+
 export const tabs = { sources: '数据源', models: '模型', knowledge: '知识库' } as const;
 export type PlatformTab = keyof typeof tabs;
 export const databaseTypes = { MySQL: '3306', PostgreSQL: '5432', ClickHouse: '8123', 'SelectDB（Doris）': '9030', Oracle: '1521' } as const;
@@ -18,7 +20,7 @@ export const modelSlots = [
 ] as const;
 
 export function newRecord(kind: PlatformTab, creator: string): PlatformRecord {
-  const base: Base = { id: crypto.randomUUID(), name: '', visibility: visibilityOptions[0], enabled: true };
+  const base: Base = { id: createUuid(), name: '', visibility: visibilityOptions[0], enabled: true };
   switch (kind) {
     case 'sources': return { ...base, kind, type: 'MySQL', host: '', port: databaseTypes.MySQL, database: '', username: '', readOnly: true, tenant: '默认租户', creator, updatedAt: '', description: '' };
     case 'models': return { ...base, kind, provider: '', protocol: apiProtocols[0], type: 'LLM', model: '', url: '', path: '/chat/completions', context: '', output: '', images: false, isDefault: false, timeout: '180' };

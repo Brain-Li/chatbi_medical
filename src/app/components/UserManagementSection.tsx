@@ -1,3 +1,4 @@
+import { createUuid } from '../utils/createUuid';
 import { useMemoryDraft } from '../license/hooks';
 import { guardLicense } from '../license/service';
 import { useRef, useState, type FormEvent } from 'react';
@@ -99,7 +100,7 @@ export default function UserManagementSection() {
     const first = (Object.keys(errors) as (keyof typeof errors)[]).find((key) => errors[key]);
     if (first) { event.currentTarget.querySelector<HTMLElement>(`#user-${first}`)?.focus(); return; }
     // This prototype stores profile data only; passwords are never persisted.
-    const row: UserRow = { id: editing?.id ?? crypto.randomUUID(), username: form.username.trim(), name: form.name.trim(), email: form.email.trim(), role: form.role, enabled: editing?.enabled ?? true };
+    const row: UserRow = { id: editing?.id ?? createUuid(), username: form.username.trim(), name: form.name.trim(), email: form.email.trim(), role: form.role, enabled: editing?.enabled ?? true };
     if (persist(editing ? users.map((user) => user.id === row.id ? row : user) : [row, ...users])) {
       setOpen(false); setForm({ ...emptyForm }); setPage(1); setQuery(''); toast.success(editing ? '用户已更新' : '用户已新增');
     }

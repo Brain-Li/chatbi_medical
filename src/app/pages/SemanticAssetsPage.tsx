@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { ChevronDown, ChevronLeft, ChevronRight, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { createUuid } from '../utils/createUuid';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { PageSizeSelect } from '../components/ui/page-size-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -222,7 +223,7 @@ function AssetList({ tab, catalog, connections, storageError, commit }: { tab: A
             const headers = (lines[0] ?? '').split(',').map((value) => value.trim().replace(/^\"|\"$/g, '')).filter(Boolean);
             if (!headers.length) return;
             const fields = headers.map((name) => ({ name: name.replace(/[^\w\u4e00-\u9fff]/g, '_') || 'field', label: name, role: '普通字段' as const, dataType: 'string' as const }));
-            openModal({ kind: 'editor', creating: true, item: { id: crypto.randomUUID(), name: file.name.replace(/\.csv$/i, ''), key: '', domainId: '', connection: connections[0] ?? '', schema: '', source: file.name, queryType: 'table_query', businessTheme: '', description: '', enabled: true, fields, updatedAt: '' } });
+            openModal({ kind: 'editor', creating: true, item: { id: createUuid(), name: file.name.replace(/\.csv$/i, ''), key: '', domainId: '', connection: connections[0] ?? '', schema: '', source: file.name, queryType: 'table_query', businessTheme: '', description: '', enabled: true, fields, updatedAt: '' } });
           };
           reader.readAsText(file);
         };

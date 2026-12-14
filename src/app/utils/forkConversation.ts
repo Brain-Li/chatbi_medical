@@ -1,13 +1,14 @@
+import { createUuid } from './createUuid';
 import type { Conversation } from '../types';
 
 export function forkConversation(source: Conversation): Conversation {
   const now = new Date();
   const copy = structuredClone(source);
-  const messageIds = new Map(copy.messages.map((message) => [message.id, 'msg-' + crypto.randomUUID()]));
+  const messageIds = new Map(copy.messages.map((message) => [message.id, 'msg-' + createUuid()]));
 
   return {
     ...copy,
-    id: 'conv-' + crypto.randomUUID(),
+    id: 'conv-' + createUuid(),
     title: source.title.slice(0, 16) + '（分叉）',
     isPinned: false,
     isArchived: false,

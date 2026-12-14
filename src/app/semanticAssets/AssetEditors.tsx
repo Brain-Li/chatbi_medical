@@ -1,5 +1,6 @@
 import { cloneElement, useEffect, useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
 import { Check, Eye, Info, Plus, Search, Trash2 } from 'lucide-react';
+import { createUuid } from '../utils/createUuid';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { cn } from '../components/ui/utils';
@@ -158,14 +159,14 @@ function RowFilterEditor({ rules, onChange }: { rules: RowFilterRule[]; onChange
       </button>
       {rule.source && <p className={`${settingDescription} col-span-2 col-start-1 row-start-3 break-all sm:col-span-1 sm:col-start-3 sm:row-start-2`}>{rule.source === 'department' ? '当前用户暂无部门编码' : `当前登录账号：${getDemoAuthUsername()}`}</p>}
     </div>)}
-    <button type="button" className={`${outlineButton} h-8 w-full rounded-[8px] border-dashed bg-transparent hover:bg-white`} onClick={() => onChange([...rules, { id: crypto.randomUUID(), column: '', operator: '=', source: '' }])}>
+    <button type="button" className={`${outlineButton} h-8 w-full rounded-[8px] border-dashed bg-transparent hover:bg-white`} onClick={() => onChange([...rules, { id: createUuid(), column: '', operator: '=', source: '' }])}>
       <Plus aria-hidden="true" className="size-3.5" />添加规则
     </button>
   </div>;
 }
 
 export function DomainEditor({ item, onClose, onSave }: { item?: Domain; onClose: () => void; onSave: (value: Domain) => boolean }) {
-  const [draft, setDraft] = useState<Domain>(() => item ?? { id: crypto.randomUUID(), name: '', description: '', enabled: true, rowFilter: false, visibility: visibilityOptions[0], updatedAt: '' });
+  const [draft, setDraft] = useState<Domain>(() => item ?? { id: createUuid(), name: '', description: '', enabled: true, rowFilter: false, visibility: visibilityOptions[0], updatedAt: '' });
   const [error, setError] = useState('');
   const rulePanelId = useId();
   const usesLegacyVisibility = draft.visibility === legacyAdminVisibility;
@@ -213,7 +214,7 @@ export function DomainEditor({ item, onClose, onSave }: { item?: Domain; onClose
 }
 
 export function MemoryEditor({ item, catalog, onClose, onSave }: { item?: Memory; catalog: Catalog; onClose: () => void; onSave: (value: Memory) => boolean }) {
-  const [draft, setDraft] = useState<Memory>(() => item ?? { id: crypto.randomUUID(), name: '', content: '', scope: '数据集', category: '术语定义', targetId: '', uses: 0, updatedAt: '' });
+  const [draft, setDraft] = useState<Memory>(() => item ?? { id: createUuid(), name: '', content: '', scope: '数据集', category: '术语定义', targetId: '', uses: 0, updatedAt: '' });
   const [error, setError] = useState('');
   const targets = draft.scope === '数据域' ? catalog.domains : catalog.datasets;
   function update(patch: Partial<Memory>) { setDraft({ ...draft, ...patch }); setError(''); }
@@ -264,10 +265,10 @@ const datasetEditorSteps = ['基本信息', '字段配置'] as const;
 export function DatasetEditor({ item, catalog, connections, onClose, onSave, creating = false }: { item?: Dataset; catalog: Catalog; connections: string[]; onClose: () => void; onSave: (value: Dataset) => boolean; creating?: boolean }) {
   const [draft, setDraft] = useState<DatasetDraft>(() => {
     const dataset: Dataset = item ?? {
-      id: crypto.randomUUID(), name: '', key: '', domainId: '', connection: connections[0] ?? '', schema: '', source: '', queryType: 'table_query',
+      id: createUuid(), name: '', key: '', domainId: '', connection: connections[0] ?? '', schema: '', source: '', queryType: 'table_query',
       businessTheme: '', description: '', enabled: true, fields: [], updatedAt: '',
     };
-    return { ...dataset, fields: dataset.fields.map((field) => ({ ...field, draftId: crypto.randomUUID() })) };
+    return { ...dataset, fields: dataset.fields.map((field) => ({ ...field, draftId: createUuid() })) };
   });
   const [step, setStep] = useState<1 | 2>(1);
   const formId = useId();
@@ -293,7 +294,7 @@ export function DatasetEditor({ item, catalog, connections, onClose, onSave, cre
     update({ fields: draft.fields.map((field) => field.draftId === draftId ? { ...field, ...patch } : field) });
   }
   function addField() {
-    const draftId = crypto.randomUUID();
+    const draftId = createUuid();
     pendingFieldFocus.current = draftId;
     setFieldQuery('');
     update({ fields: [...draft.fields, { draftId, name: '', label: '', role: '普通字段' }] });
